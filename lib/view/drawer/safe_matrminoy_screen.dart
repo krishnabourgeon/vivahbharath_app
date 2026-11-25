@@ -25,8 +25,7 @@ const kSafetySections = [
     AppColors.blueTint,
     [
       "Don't share sensitive details such as your home address, phone number, financial details or work location until you are comfortable.",
-      'Never send money or share bank details with anyone, even if the request seems urgent or emotional.',
-      'Keep your contact number hidden and approve requests only from profiles you trust.',
+      'Avoid sending money or sharing financial details with anyone, even if the request seems urgent or emotional.',
     ],
   ),
   SafetySection(
@@ -36,9 +35,19 @@ const kSafetySections = [
     AppColors.verified,
     Color(0xFFEAF5EF),
     [
-      'Use Vivah Bharath chat for your first conversations. Avoid moving to personal numbers too soon.',
-      'Look for the verified tick and Trust Badge on a profile before you share more.',
-      'Have a video call with the person, and involve family early, before you meet.',
+      'Use Vivah Bharath chat for your first conversations.  Avoid sharing your personal contact information too soon.',
+      'Verify the identity of the person you are communicating with. Consider using video calls before meeting in person.',
+    ],
+  ),
+  SafetySection(
+    'Be Cautious of Scams',
+    Icons.verified_user_outlined,
+    'shield',
+    AppColors.kSkin,
+    AppColors.cream,
+    [
+      'Beware of too-good-to-be-true profiles or those who avoid personal meetings.',
+      'Report suspicious behavior immediately to our support team. We take all reports seriously and will take appropriate action.',
     ],
   ),
   SafetySection(
@@ -48,21 +57,20 @@ const kSafetySections = [
     AppColors.brown,
     AppColors.cream,
     [
-      'Meet in a busy public place for the first few times.',
-      'Tell a family member or friend where you are going and who you are meeting.',
-      'Arrange your own travel and keep your phone charged.',
+      'Choose a public place for your first meeting.',
+      "Inform a friend or family member about your meeting plans, including details about the person you're meeting.",
+      'Arrange your own transportation to and from the meeting location.',
     ],
   ),
   SafetySection(
-    'Watch for warning signs',
+    'Trust your instincts',
     Icons.warning_amber_rounded,
     'warning',
     AppColors.coral,
     Color(0xFFFBF0EE),
     [
-      'Asks for money, gifts, loans or help with “fees” or customs.',
-      'Avoids video calls, or keeps changing their story, job or location.',
-      'Pushes you to decide quickly or to keep the relationship secret from family.',
+      'Listen to your gut feelings. If something feels off, take a step back.',
+      'End communication with anyone who pressures you into something uncomfortable or makes you feel uneasy.',
     ],
   ),
   SafetySection(
@@ -72,9 +80,8 @@ const kSafetySections = [
     AppColors.purple,
     Color(0xFFF1EEF9),
     [
-      'Report any profile that behaves suspiciously. Our team reviews every report.',
-      "Block a member at any time. They won't be able to view your profile or contact you.",
-      'If you feel unsafe, contact local police right away.',
+      'Use the block feature if you feel uncomfortable or harassed by another user.',
+      "Report any concerns directly to our support team through the “Report User” feature available on every profile. Your safety is paramount. Please remember that while we strive to provide a safe platform, your vigilance and caution are essential in protecting yourself.",
     ],
   ),
 ];
@@ -147,7 +154,7 @@ class _SafeMatrimonyScreenState extends State<SafeMatrimonyScreen> {
                       const InfoHero(
                         title: 'Safe Matrimony',
                         body:
-                            'Your safety is our priority. Follow these guidelines for a secure and positive experience.',
+                            'Your safety is our priority. To ensure a secure and positive experience, please follow these guidelines',
                         icon: Icons.health_and_safety_outlined,
                         iconName: 'safe',
                       ),

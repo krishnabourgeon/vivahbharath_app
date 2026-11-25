@@ -22,6 +22,8 @@ import 'package:vivahbharath_app/model/created_for_model.dart';
 import 'package:vivahbharath_app/model/curriencies_model.dart';
 import 'package:vivahbharath_app/model/dashboard_model.dart';
 import 'package:vivahbharath_app/model/delete_withdraw_model.dart';
+import 'package:vivahbharath_app/model/delete_withdraw_request_model.dart';
+import 'package:vivahbharath_app/model/deleteforme_request_model.dart';
 import 'package:vivahbharath_app/model/diets_model.dart';
 import 'package:vivahbharath_app/model/district_model.dart';
 import 'package:vivahbharath_app/model/dont_show_matches_model.dart';
@@ -42,6 +44,7 @@ import 'package:vivahbharath_app/model/hobby_info_model.dart';
 import 'package:vivahbharath_app/model/horoscope_model.dart';
 import 'package:vivahbharath_app/model/image_types_model.dart';
 import 'package:vivahbharath_app/model/inbox_interest_model.dart';
+import 'package:vivahbharath_app/model/inbox_request_model.dart';
 import 'package:vivahbharath_app/model/income_model.dart';
 // import 'package:vivahbharath_app/model/interest_received_all.dart';
 // import 'package:vivahbharath_app/model/interest_recevied_model.dart';
@@ -82,6 +85,7 @@ import 'package:vivahbharath_app/model/value_slab_model.dart';
 import 'package:vivahbharath_app/model/viewed_by_me_model.dart';
 import 'package:vivahbharath_app/model/viewed_me_model.dart';
 import 'package:vivahbharath_app/model/withdraw_model.dart';
+import 'package:vivahbharath_app/model/withdraw_request_model.dart';
 import 'app_exceptions.dart';
 import 'base_client.dart';
 import 'shared_preference_helper.dart';
@@ -404,6 +408,7 @@ class ServiceConfig {
     } else {
       var response = res.asValue!.value;
       GotrasModel gotraModel = GotrasModel.fromJson(response);
+      debugPrint("gotra model : $response");
       return (gotraModel.gotras != null && gotraModel.gotras.isNotEmpty)
           ? Result.value(gotraModel)
           : Result.error(gotraModel);
@@ -1306,9 +1311,12 @@ class ServiceConfig {
   }
 
  
-  Future<Result> profileidSearch( ) async {
+  /// GET `search/profile/{profileId}`: members whose profile ID matches.
+  Future<Result> profileidSearch(String profileId) async {
+    final id = profileId.trim().toUpperCase();
+    final notFound = 'No profile found with ID $id';
     try{
-      Result res = await BaseClient.get('search/profile/VBM26339257M');
+      Result res = await BaseClient.get('search/profile/${Uri.encodeComponent(id)}');
       if(res.isError){
         ErrorResponseModel errorResponseModel = ErrorResponseModel(
           errorMessage: 'OOps...!, Something went wrong',
@@ -1316,17 +1324,25 @@ class ServiceConfig {
         return Result.error(errorResponseModel);
       }else{
         var response = res.asValue!.value;
-        ProfileIdSearchModel profileIdSearchModel = ProfileIdSearchModel.fromJson(response);
+        if (response is! Map) {
+          return Result.error(ErrorResponseModel(errorMessage: notFound));
+        }
+        final body = Map<String, dynamic>.from(response);
+        // 401 / 403 come back as values with `success: false`.
+        if (body['success'] == false) {
+          final msg = body['message'];
+          return Result.error(ErrorResponseModel(
+            errorMessage: msg is String && msg.trim().isNotEmpty ? msg : notFound,
+          ));
+        }
+        ProfileIdSearchModel profileIdSearchModel = ProfileIdSearchModel.fromJson(body);
         return Result.value(profileIdSearchModel);
       }
     }on AppException catch(e){
       debugPrint('profileidSearch validation error: ${e.message}');
       return Result.error(
         ErrorResponseModel(
-          errorMessage: _extractErrorMessage(
-            e.message,
-            fallback: 'Something went wrong. Please try again',
-          ),
+          errorMessage: _extractErrorMessage(e.message, fallback: notFound),
         ),
       );
     }
@@ -1445,70 +1461,6 @@ class ServiceConfig {
     }
   }
 
-
-  // Future<Result> interestReceivedAll() async {
-  //   Result res = await BaseClient.get('inbox/received');
-  //   if (res.isError) {
-  //     ErrorResponseModel errorResponseModel = ErrorResponseModel(
-  //       errorMessage: 'OOps...!, Something went wrong',
-  //     );
-  //     return Result.error(errorResponseModel);
-  //   } else {
-  //     var response = res.asValue!.value;
-  //     InterestReceivedAllModel interestReceivedAcceptedModel = InterestReceivedAllModel.fromJson(response);
-  //     return Result.value(interestReceivedAcceptedModel);
-  //   }
-  // }
-
-
-
-  // Future<Result> interestReceived(int status) async {
-  //   Result res = await BaseClient.get('inbox/received?status=$status');
-  //   if (res.isError) {
-  //     ErrorResponseModel errorResponseModel = ErrorResponseModel(
-  //       errorMessage: 'OOps...!, Something went wrong',
-  //     );
-  //     return Result.error(errorResponseModel);
-  //   } else {
-  //     var response = res.asValue!.value;
-  //     InterestReceivedModel interestReceivedModel = InterestReceivedModel.fromJson(response);
-  //     return Result.value(interestReceivedModel);
-  //   }
-  // }
-
-  // Future<Result> interestSend(int status) async {
-  //   Result res = await BaseClient.get('inbox/sent?status=$status');
-  //   if (res.isError) {
-  //     ErrorResponseModel errorResponseModel = ErrorResponseModel(
-  //       errorMessage: 'OOps...!, Something went wrong',
-  //     );
-  //     return Result.error(errorResponseModel);
-  //   } else {
-  //     var response = res.asValue!.value;
-  //     InterestSentModel interestSentModel = InterestSentModel.fromJson(response);
-  //     return Result.value(interestSentModel);
-  //   }
-  // }
-
-
-  // Future<Result> respondInterest(int interestid,String status) async {
-  //   Result res = await BaseClient.post('inbox/interests/$interestid/respond',
-  //     body: {
-  //       "status" : status
-  //     }
-  //   );
-  //   if (res.isError) {
-  //     ErrorResponseModel errorResponseModel = ErrorResponseModel(
-  //       errorMessage: 'OOps...!, Something went wrong',
-  //     );
-  //     return Result.error(errorResponseModel);
-  //   } else {
-  //     var response = res.asValue!.value;
-  //     RespondInterestModel interestInterestModel = RespondInterestModel.fromJson(response);
-  //     return Result.value(interestInterestModel);
-  //   }
-  // }
-
   Future<Result> requestSend(String requesttype,int receiverid) async{
     Result res = await BaseClient.post('requests/send',body: {
       "receiver_id" : receiverid,
@@ -1528,39 +1480,95 @@ class ServiceConfig {
 
 
 
-  // Future<Result> request(String type) async{
-  //   Result res = await BaseClient.get('inbox/requests/received?type=$type');
-  //   if (res.isError) {
-  //     ErrorResponseModel errorResponseModel = ErrorResponseModel(
-  //       errorMessage: 'OOps...!, Something went wrong',
-  //     );
-  //     return Result.error(errorResponseModel);
-  //   } else {
-  //     var response = res.asValue!.value;
-  //     RequestModel requestModel = RequestModel.fromJson(response);
-  //     return Result.value(requestModel);
-  //   }
-  // }
+  Future<Result> respondRequest(String requestid, String status) async {
+    Result res = await BaseClient.post('inbox/requests/$requestid/respond',body: {
+      "status" : status
+    });
+    if(res.isError){
+      ErrorResponseModel errorResponseModel = ErrorResponseModel(
+        errorMessage: 'OOps...!, Something went wrong',
+      );
+      return Result.error(errorResponseModel);
+    } else {
+      var response = res.asValue!.value;
+      RespondRequestModel respondRequestModel = RespondRequestModel.fromJson(response);
+      return Result.value(respondRequestModel);
+    }
+  }
 
 
 
-  // Future<Result> requestRespond(int requestid,String status) async{
-  //   Result res = await BaseClient.post('inbox/requests/$requestid/respond',
-  //     body: {
-  //       "status" : status
-  //     }
-  //   );
-  //   if (res.isError) {
-  //     ErrorResponseModel errorResponseModel = ErrorResponseModel(
-  //       errorMessage: 'OOps...!, Something went wrong',
-  //     );
-  //     return Result.error(errorResponseModel);
-  //   } else {
-  //     var response = res.asValue!.value;
-  //     RespondRequestModel respondRequestModel = RespondRequestModel.fromJson(response);
-  //     return Result.value(respondRequestModel);
-  //   }
-  // }
+  Future<Result> withdrawRequest(String requestid) async {
+    Result res = await BaseClient.post('inbox/requests/$requestid/withdraw',);
+    if(res.isError){
+      ErrorResponseModel errorResponseModel = ErrorResponseModel(
+        errorMessage: 'OOps...!, Something went wrong',
+      );
+      return Result.error(errorResponseModel);
+    } else {
+      var response = res.asValue!.value;
+      WithdrawRequestModel withdrawRequestModel = WithdrawRequestModel.fromJson(response);
+      return Result.value(withdrawRequestModel);
+    }
+  } 
+
+
+
+  Future<Result> getRequest(String direction, String status, String type) async {
+    Result res = await BaseClient.get('inbox/requests?direction=$direction&status=$status&type=$type');
+    if(res.isError){
+      ErrorResponseModel errorResponseModel = ErrorResponseModel(errorMessage:'OOps...!, Something went wrong');
+      return Result.error(errorResponseModel);
+    } else {
+      var response = res.asValue!.value;
+      InboxRequestModel getRequestModel = InboxRequestModel.fromJson(response);
+      return Result.value(getRequestModel);
+    }
+  }
+
+  
+  Future<Result> deleteForMe(String requestid, int receiverid, String requestType ) async {
+    Result res = await BaseClient.delete('inbox/requests/$requestid',body: {
+      "receiver_id" : receiverid,
+      "request_type" : requestType
+    });
+    if(res.isError){
+      ErrorResponseModel errorResponseModel = ErrorResponseModel(
+        errorMessage: "OOps...!, Something went wrong"
+      );
+      return Result.error(errorResponseModel);
+    } else {
+      var response = res.asValue!.value;
+      DeleteformeRequestModel deleteformeRequestModel = DeleteformeRequestModel.fromJson(response);
+      return Result.value(deleteformeRequestModel);
+    }
+  }
+
+
+  Future<Result> deleteWithdrawRequest(String withdrawid, int receiverid, String requestType ) async {
+    Result res = await BaseClient.delete('inbox/requests/withdrawn/$withdrawid',body: {
+      "receiver_id" : receiverid,
+      "request_type" : requestType
+    });
+    if(res.isError){
+      ErrorResponseModel errorResponseModel = ErrorResponseModel(
+        errorMessage: "OOps...!, Something went wrong"
+      );
+      return Result.error(errorResponseModel);
+    } else {
+      var response = res.asValue!.value;
+      DeleteWithdrawRequestModel deleteWithdrawRequestModel = DeleteWithdrawRequestModel.fromJson(response);
+      return Result.value(deleteWithdrawRequestModel);
+    }
+  }
+
+
+
+
+
+  
+
+
 
   /// Toggles the shortlist for member [id]: shortlists them if they aren't,
   /// removes them if they are. Returns a [ShortListModel] with the new state.
@@ -1579,53 +1587,6 @@ class ServiceConfig {
     }
   }
 
-
-
-
-
-
-  /// Asks member [receiverId] to reveal a private detail
-  /// (`POST requests/send`). [requestType] is `name`, `photo`, `horoscope`
-  /// or `mobile` (see `ViewRequestType.apiValue`).
-  ///
-  /// Returns the server's message (String, may be empty) on success, or an
-  /// [ErrorResponseModel] with a message to show on failure.
-  Future<Result> sendRequest(String requestType, int receiverId) async {
-    const fallback = 'Could not send your request. Please try again';
-    try {
-      final res = await BaseClient.post(
-        'requests/send',
-        body: {"receiver_id": receiverId, "request_type": requestType},
-      );
-      // BaseClient returns null when there's no internet connection.
-      if (res is! Result) {
-        return Result.error(
-          ErrorResponseModel(errorMessage: 'No internet connection'),
-        );
-      }
-      if (res.isError) {
-        return Result.error(ErrorResponseModel(errorMessage: fallback));
-      }
-      final response = res.asValue!.value;
-      if (response is Map && response['success'] == false) {
-        final msg = response['message'];
-        return Result.error(
-          ErrorResponseModel(
-            errorMessage: msg is String && msg.isNotEmpty ? msg : fallback,
-          ),
-        );
-      }
-      final msg = response is Map ? response['message'] : null;
-      return Result.value(msg is String ? msg : '');
-    } on AppException catch (e) {
-      debugPrint('send request error: ${e.message}');
-      return Result.error(
-        ErrorResponseModel(
-          errorMessage: _extractErrorMessage(e.message, fallback: fallback),
-        ),
-      );
-    }
-  }
 
   Future<Result> contactsViewedByMe() async {
     Result res = await BaseClient.get('inbox/contacts');
@@ -1668,6 +1629,7 @@ class ServiceConfig {
       } else {
         var response = res.asValue!.value;
         PrivacySettingsModel privacySettingsModel = PrivacySettingsModel.fromJson(response);
+        debugPrint('privacy settings response $response');
         return Result.value(privacySettingsModel);
       }
     } on AppException catch (e) {

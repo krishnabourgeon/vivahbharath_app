@@ -4,35 +4,51 @@ import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
 
-// Options only used here (no API for these). Every other dropdown on this
-// screen gets its options from the API — see _sources below.
-const kPhysicalStatus = ['Normal', 'Physically challenged', "Doesn't matter"];
-const kDosha = ["Doesn't matter", 'Yes', 'No'];
+const _kYesNo = ['Yes', 'No'];
 
-/// Sample saved preferences — replace with the member's data from your API.
-Map<String, Object?> samplePartnerPreferences() => {
-      'ageFrom': '24',
-      'ageTo': '30',
-      'heightFrom': '152 cm',
-      'heightTo': '173 cm',
-      'marital': {'Never married'},
-      'religion': {'Hindu'},
-      'caste': <String>{},
-      'motherTongue': {'Malayalam'},
-      'physical': "Doesn't matter",
-      'diet': <String>{},
-      'education': {'Bachelors Degree', 'Master Degree'},
-      'occupation': <String>{},
-      'income': 'Any',
-      'employedIn': <String>{},
-      'country': {'India'},
-      'state': {'Kerala'},
-      'city': <String>{},
-      'citizenship': <String>{},
+/// Empty preferences. Values are a `String` (single picks, ranges, Yes/No)
+/// or a `Set<String>` (multi-selects):
+///
+/// * Basic: `ageFrom`/`ageTo`, `heightFrom`/`heightTo` ("170 cm"),
+///   `weightFrom`/`weightTo` ("60 kg"), `marital`, `disability`, `surgery`,
+///   `familyStatus`, `bodyType`, `skinTone`, `familyType`, `foodType`,
+///   `drinking`, `smoking`
+/// * Religious: `religion`, `caste`, `gotra`
+/// * Location: `country`, `state`, `city`
+/// * Education & Professional: `education`, `employment`, `occupation`,
+///   `currency`, `salary`, `languages`, `familyProperty`
+///
+/// Option ids for the API: `SearchOptions.instance.idsOf(storeKey, names)`.
+Map<String, Object?> emptyPartnerPreferences() => {
+      'ageFrom': null,
+      'ageTo': null,
+      'heightFrom': null,
+      'heightTo': null,
+      'weightFrom': null,
+      'weightTo': null,
+      'marital': <String>{},
+      'disability': 'No',
+      'surgery': null,
+      'familyStatus': <String>{},
+      'bodyType': <String>{},
+      'skinTone': <String>{},
       'familyType': <String>{},
-      'familyValues': <String>{},
-      'birthStar': <String>{},
-      'dosha': "Doesn't matter",
+      'foodType': <String>{},
+      'drinking': null,
+      'smoking': null,
+      'religion': <String>{},
+      'caste': <String>{},
+      'gotra': <String>{},
+      'country': <String>{},
+      'state': <String>{},
+      'city': <String>{},
+      'education': <String>{},
+      'employment': <String>{},
+      'occupation': <String>{},
+      'currency': null,
+      'salary': <String>{},
+      'languages': <String>{},
+      'familyProperty': <String>{},
     };
 
 class PartnerPreferencesScreen extends StatefulWidget {
@@ -43,9 +59,10 @@ class PartnerPreferencesScreen extends StatefulWidget {
     this.showBottomNav = true,
   });
 
+  /// Saved preferences to start from (keys: see [emptyPartnerPreferences]).
   final Map<String, Object?>? initial;
 
-  /// TODO: send to your API.
+  /// TODO: send to the partner preference API once it exists.
   final Future<void> Function(Map<String, Object?> prefs)? onSave;
   final bool showBottomNav;
 
@@ -56,7 +73,10 @@ class PartnerPreferencesScreen extends StatefulWidget {
 
 class _PartnerPreferencesScreenState extends State<PartnerPreferencesScreen>
     with ApiOptionsState {
-  late Map<String, Object?> _saved = _clone(widget.initial ?? samplePartnerPreferences());
+  late Map<String, Object?> _saved = {
+    ...emptyPartnerPreferences(),
+    ..._clone(widget.initial ?? const {}),
+  };
   late Map<String, Object?> _p = _clone(_saved);
   bool _saving = false;
 
@@ -64,33 +84,40 @@ class _PartnerPreferencesScreenState extends State<PartnerPreferencesScreen>
   /// `pref.` key so they don't clash with the Search screen's.
   static const _sources = {
     'marital': 'marital',
+    'familyStatus': 'familyStatus',
+    'bodyType': 'bodyType',
+    'skinTone': 'skinTone',
+    'familyType': 'familyType',
+    'foodType': 'foodType',
+    'drinking': 'drinking',
+    'smoking': 'smoking',
     'religion': 'religion',
     'caste': 'pref.caste',
-    'motherTongue': 'motherTongue',
-    'diet': 'foodType',
-    'education': 'education',
-    'occupation': 'occupation',
-    'income': 'income',
-    'employedIn': 'employment',
+    'gotra': 'gotra',
     'country': 'country',
     'state': 'pref.state',
     'city': 'pref.city',
-    'citizenship': 'country',
-    'familyType': 'familyType',
-    'familyValues': 'familyValues',
-    'birthStar': 'birthStar',
+    'education': 'education',
+    'employment': 'employment',
+    'occupation': 'occupation',
+    'currency': 'currency',
+    'salary': 'pref.salary',
+    'languages': 'languages',
+    'familyProperty': 'familyProperty',
   };
 
   static const _deps = {
     'caste': ('caste', 'religion'),
     'state': ('state', 'country'),
     'city': ('city', 'state'),
+    'salary': ('salary', 'currency'),
   };
 
   static const _parentLabels = {
     'caste': 'Religion',
     'state': 'Country',
     'city': 'State',
+    'salary': 'Salary currency',
   };
 
   @override
@@ -180,33 +207,42 @@ class _PartnerPreferencesScreenState extends State<PartnerPreferencesScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _range('Preferred age', 'ageFrom', 'ageTo',
-                              kAgeOptions, ' yrs'),
-                          _range('Preferred height', 'heightFrom', 'heightTo',
-                              kHeightOptions, ''),
-                          _multiField('Preferred marital status', 'marital'),
-                          _multiField('Preferred religion', 'religion'),
-                          _multiField('Preferred caste', 'caste'),
-                          _multiField('Preferred mother tongue', 'motherTongue'),
-                          _singleField('Preferred physical status', 'physical', options: kPhysicalStatus),
-                          _multiField('Preferred diet', 'diet', last: true),
+                          _range('Age', 'ageFrom', 'ageTo', kAgeOptions, ' yrs'),
+                          _range('Height', 'heightFrom', 'heightTo', kHeightOptions, ''),
+                          _range('Weight', 'weightFrom', 'weightTo', kWeightOptions, ''),
+                          _multiField('Marital status', 'marital'),
+                          _singleField('Disability status', 'disability', options: _kYesNo),
+                          const FieldLabel(
+                              'Are you preferring persons who have undergone major surgery or organ transplantation?'),
+                          RadioRow(
+                            options: _kYesNo,
+                            value: _single('surgery'),
+                            onChanged: (v) => _set('surgery', v),
+                          ),
+                          const SizedBox(height: 12),
+                          _multiField('Family status', 'familyStatus'),
+                          _multiField('Body type', 'bodyType'),
+                          _multiField('Body skin tone', 'skinTone'),
+                          _multiField('Family type', 'familyType'),
+                          _multiField('Food type', 'foodType'),
+                          _singleField('Drinking habits', 'drinking'),
+                          _singleField('Smoking habits', 'smoking', last: true),
                         ],
                       ),
                     ),
                     const SizedBox(height: 14),
                     SectionCard(
-                      title: 'Education & career',
-                      icon: Icons.school_outlined,
-                      iconName: 'education',
-                      tint: AppColors.cream,
-                      accent: AppColors.brown,
+                      title: 'Religious details',
+                      icon: Icons.temple_hindu_outlined,
+                      iconName: 'family',
+                      tint: const Color(0xFFFBF0EE),
+                      accent: AppColors.coral,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _multiField('Preferred education', 'education'),
-                          _multiField('Preferred occupation', 'occupation'),
-                          _singleField('Preferred annual income (minimum)', 'income'),
-                          _multiField('Preferred employed in', 'employedIn', last: true),
+                          _multiField('Religion', 'religion'),
+                          _multiField('Caste', 'caste'),
+                          _multiField('Gotra', 'gotra', last: true),
                         ],
                       ),
                     ),
@@ -220,27 +256,29 @@ class _PartnerPreferencesScreenState extends State<PartnerPreferencesScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _multiField('Preferred country', 'country'),
-                          _multiField('Preferred state', 'state'),
-                          _multiField('Preferred city', 'city'),
-                          _multiField('Preferred citizenship', 'citizenship', last: true),
+                          _multiField('Country', 'country'),
+                          _multiField('State', 'state'),
+                          _multiField('City', 'city', last: true),
                         ],
                       ),
                     ),
                     const SizedBox(height: 14),
                     SectionCard(
-                      title: 'Family & horoscope',
-                      icon: Icons.home_outlined,
-                      iconName: 'family',
-                      tint: const Color(0xFFFBF0EE),
-                      accent: AppColors.coral,
+                      title: 'Education & professional',
+                      icon: Icons.school_outlined,
+                      iconName: 'education',
+                      tint: AppColors.cream,
+                      accent: AppColors.brown,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _multiField('Preferred family type', 'familyType'),
-                          _multiField('Preferred family values', 'familyValues'),
-                          _multiField('Preferred birth star', 'birthStar'),
-                          _singleField('Preferred dosha', 'dosha', options: kDosha, last: true),
+                          _multiField('Qualification', 'education'),
+                          _multiField('Employment type', 'employment'),
+                          _multiField('Occupation', 'occupation'),
+                          _singleField('Salary currency', 'currency'),
+                          _multiField('Salary', 'salary'),
+                          _multiField('Languages known', 'languages'),
+                          _multiField('Family property', 'familyProperty', last: true),
                         ],
                       ),
                     ),
@@ -401,8 +439,7 @@ class _PartnerPreferencesScreenState extends State<PartnerPreferencesScreen>
   List<String>? _options(String key, List<String>? fixed) {
     if (fixed != null) return fixed;
     if (optionsFor(key).isEmpty) return null;
-    // Minimum income also offers "Any".
-    return key == 'income' ? ['Any', ...optionsFor(key)] : optionsFor(key);
+    return optionsFor(key);
   }
 
   Widget _placeholder(String key) => OptionsPlaceholderField(

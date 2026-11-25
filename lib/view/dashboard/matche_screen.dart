@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:vivahbharath_app/function.dart';
 import 'package:vivahbharath_app/model/match_profile.dart';
+import 'package:vivahbharath_app/provider/home_provider.dart';
 import 'package:vivahbharath_app/provider/matches_provider.dart';
-import 'package:vivahbharath_app/provider/search_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/interest_actions.dart';
 import 'package:vivahbharath_app/model/view_request.dart';
@@ -138,8 +138,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
 
   bool get _isDontShow => _tab == MatchTab.dontShow;
 
-  // Profile ID search (`search/profile/{id}`) for the search box.
-  final _searchApi = SearchApi();
+  // Profile ID search (`search/profile/{id}` via HomeProvider) for the search box.
   List<MatchProfile> _idResults = const [];
   bool _idLoading = false;
   int _idRequest = 0;
@@ -181,8 +180,10 @@ class _MatchesScreenState extends State<MatchesScreen> {
     });
     if (!_idLoading) return;
     try {
-      final found = await _searchApi.byProfileId(q);
-      if (mounted && req == _idRequest) setState(() => _idResults = found);
+      final found = await context.read<HomeProvider>().profileidSearch(q);
+      if (mounted && req == _idRequest && found != null) {
+        setState(() => _idResults = found);
+      }
     } catch (e) {
       debugPrint('Profile ID search "$q": $e'); // shown as "no match"
     } finally {
@@ -451,13 +452,8 @@ class _MatchesScreenState extends State<MatchesScreen> {
                                 profile: MemberProfile.fromMatch(p),
                                 onDontShow: () =>
                                     _mp.setHidden(p, hide: true),
-                                onRequestAccess: (t) async {
-                                  final error = await _mp.sendViewRequest(
-                                    p,
-                                    t,
-                                  );
-                                  return error;
-                                },
+                                onRequestAccess: (t) =>
+                                    _mp.sendViewRequest(p, t),
                               ),
                             ),
                           ),

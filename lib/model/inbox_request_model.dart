@@ -1,389 +1,265 @@
-// To parse this JSON data, do
+// Response of `GET inbox/requests?direction=&status=&type=`.
 //
 //     final inboxRequestModel = inboxRequestModelFromJson(jsonString);
+//
+// Parsing is null-tolerant (hidden profiles may send null name/photo fields,
+// pending requests have no `responded_at`, booleans may arrive as 0/1).
+// `Privacy`, `TrustBadge` and `StatusCounts` are shared with the interests
+// model so both can be imported together.
 
 import 'dart:convert';
 
-InboxRequestModel inboxRequestModelFromJson(String str) => InboxRequestModel.fromJson(json.decode(str));
+import 'package:vivahbharath_app/model/inbox_interest_model.dart'
+    show Privacy, TrustBadge, StatusCounts;
 
-String inboxRequestModelToJson(InboxRequestModel data) => json.encode(data.toJson());
+InboxRequestModel inboxRequestModelFromJson(String str) =>
+    InboxRequestModel.fromJson(json.decode(str));
+
+String _s(dynamic v) => v == null ? '' : v.toString();
+bool _b(dynamic v) => v == true || v == 1 || v == '1' || v == 'true';
+int _i(dynamic v) => v is int ? v : int.tryParse(_s(v)) ?? 0;
+DateTime? _d(dynamic v) => v == null ? null : DateTime.tryParse(v.toString());
+List<Map<String, dynamic>> _maps(dynamic v) => v is List
+    ? [for (final x in v) if (x is Map) Map<String, dynamic>.from(x)]
+    : const [];
+Map<String, dynamic> _map(dynamic v) =>
+    v is Map ? Map<String, dynamic>.from(v) : const {};
+
+/// Request status, as the app uses it.
+enum RequestState { pending, accepted, declined, withdrawn }
+
+/// Values sent as the `direction` query param.
+enum RequestDirection { received, sent }
 
 class InboxRequestModel {
-    bool success;
-    int currentPage;
-    List<InboxRequest> data;
-    String firstPageUrl;
-    int from;
-    int lastPage;
-    String lastPageUrl;
-    List<Link> links;
-    dynamic nextPageUrl;
-    String path;
-    int perPage;
-    dynamic prevPageUrl;
-    int to;
-    int total;
-    StatusCounts statusCounts;
+  InboxRequestModel({
+    required this.success,
+    required this.currentPage,
+    required this.lastPage,
+    required this.perPage,
+    required this.total,
+    required this.data,
+    required this.statusCounts,
+    this.nextPageUrl,
+  });
 
-    InboxRequestModel({
-        required this.success,
-        required this.currentPage,
-        required this.data,
-        required this.firstPageUrl,
-        required this.from,
-        required this.lastPage,
-        required this.lastPageUrl,
-        required this.links,
-        required this.nextPageUrl,
-        required this.path,
-        required this.perPage,
-        required this.prevPageUrl,
-        required this.to,
-        required this.total,
-        required this.statusCounts,
-    });
+  final bool success;
+  final int currentPage;
+  final int lastPage;
+  final int perPage;
+  final int total;
+  final String? nextPageUrl;
+  final List<InboxRequest> data;
+  final StatusCounts statusCounts;
 
-    factory InboxRequestModel.fromJson(Map<String, dynamic> json) => InboxRequestModel(
-        success: json["success"],
-        currentPage: json["current_page"],
-        data: List<InboxRequest>.from(json["data"].map((x) => InboxRequest.fromJson(x))),
-        firstPageUrl: json["first_page_url"],
-        from: json["from"],
-        lastPage: json["last_page"],
-        lastPageUrl: json["last_page_url"],
-        links: List<Link>.from(json["links"].map((x) => Link.fromJson(x))),
-        nextPageUrl: json["next_page_url"],
-        path: json["path"],
-        perPage: json["per_page"],
-        prevPageUrl: json["prev_page_url"],
-        to: json["to"],
-        total: json["total"],
-        statusCounts: StatusCounts.fromJson(json["status_counts"]),
-    );
-
-    Map<String, dynamic> toJson() => {
-        "success": success,
-        "current_page": currentPage,
-        "data": List<dynamic>.from(data.map((x) => x.toJson())),
-        "first_page_url": firstPageUrl,
-        "from": from,
-        "last_page": lastPage,
-        "last_page_url": lastPageUrl,
-        "links": List<dynamic>.from(links.map((x) => x.toJson())),
-        "next_page_url": nextPageUrl,
-        "path": path,
-        "per_page": perPage,
-        "prev_page_url": prevPageUrl,
-        "to": to,
-        "total": total,
-        "status_counts": statusCounts.toJson(),
-    };
+  factory InboxRequestModel.fromJson(Map<String, dynamic> json) =>
+      InboxRequestModel(
+        success: json['success'] == null ? true : _b(json['success']),
+        currentPage: _i(json['current_page'] ?? 1),
+        lastPage: _i(json['last_page'] ?? 1),
+        perPage: _i(json['per_page']),
+        total: _i(json['total']),
+        nextPageUrl: json['next_page_url']?.toString(),
+        data: [for (final m in _maps(json['data'])) InboxRequest.fromJson(m)],
+        statusCounts: StatusCounts.fromJson(_map(json['status_counts'])),
+      );
 }
 
 class InboxRequest {
-    int id;
-    String profileId;
-    String name;
-    bool isNameHidden;
-    int age;
-    String height;
-    String religion;
-    String caste;
-    String? community;
-    String motherTongue;
-    String education;
-    String occupation;
-    String city;
-    String state;
-    String country;
-    String location;
-    String? imageUrl;
-    bool isPhotoHidden;
-    bool verified;
-    bool isOnline;
-    String lastSeen;
-    bool isShortlisted;
-    bool profileAvailable;
-    dynamic unavailableMessage;
-    Privacy privacy;
-    bool emailVerify;
-    bool mobileVerify;
-    List<TrustBadge> trustBadges;
-    int requestId;
-    String requestType;
-    String typeLabel;
-    int requestStatus;
-    String statusLabel;
-    String direction;
-    DateTime date;
-    String timeAgo;
-    dynamic respondedAt;
-    dynamic logId;
-    bool isRemoved;
-    bool canRespond;
-    bool canWithdraw;
-    bool canDelete;
+  InboxRequest({
+    required this.id,
+    required this.profileId,
+    required this.name,
+    required this.isNameHidden,
+    required this.age,
+    required this.height,
+    required this.religion,
+    required this.caste,
+    required this.community,
+    required this.motherTongue,
+    required this.education,
+    required this.occupation,
+    required this.city,
+    required this.state,
+    required this.country,
+    required this.location,
+    required this.imageUrl,
+    required this.isPhotoHidden,
+    required this.verified,
+    required this.isOnline,
+    required this.lastSeen,
+    required this.isShortlisted,
+    required this.profileAvailable,
+    required this.unavailableMessage,
+    required this.privacy,
+    required this.emailVerify,
+    required this.mobileVerify,
+    required this.trustBadges,
+    required this.requestId,
+    required this.requestType,
+    required this.typeLabel,
+    required this.requestStatus,
+    required this.statusLabel,
+    required this.direction,
+    required this.date,
+    required this.timeAgo,
+    required this.respondedAt,
+    required this.logId,
+    required this.isRemoved,
+    required this.canRespond,
+    required this.canWithdraw,
+    required this.canDelete,
+  });
 
-    InboxRequest({
-        required this.id,
-        required this.profileId,
-        required this.name,
-        required this.isNameHidden,
-        required this.age,
-        required this.height,
-        required this.religion,
-        required this.caste,
-        required this.community,
-        required this.motherTongue,
-        required this.education,
-        required this.occupation,
-        required this.city,
-        required this.state,
-        required this.country,
-        required this.location,
-        required this.imageUrl,
-        required this.isPhotoHidden,
-        required this.verified,
-        required this.isOnline,
-        required this.lastSeen,
-        required this.isShortlisted,
-        required this.profileAvailable,
-        required this.unavailableMessage,
-        required this.privacy,
-        required this.emailVerify,
-        required this.mobileVerify,
-        required this.trustBadges,
-        required this.requestId,
-        required this.requestType,
-        required this.typeLabel,
-        required this.requestStatus,
-        required this.statusLabel,
-        required this.direction,
-        required this.date,
-        required this.timeAgo,
-        required this.respondedAt,
-        required this.logId,
-        required this.isRemoved,
-        required this.canRespond,
-        required this.canWithdraw,
-        required this.canDelete,
-    });
+  /// The other member's user id.
+  final int id;
+  final String profileId;
+  final String name;
+  final bool isNameHidden;
+  final int age;
+  final String height;
+  final String religion;
+  final String caste;
+  final String community;
+  final String motherTongue;
+  final String education;
+  final String occupation;
+  final String city;
+  final String state;
+  final String country;
+  final String location;
+  final String imageUrl;
+  final bool isPhotoHidden;
+  final bool verified;
+  final bool isOnline;
+  final String lastSeen;
+  bool isShortlisted;
+  final bool profileAvailable;
+  final String? unavailableMessage;
+  final Privacy privacy;
+  final bool emailVerify;
+  final bool mobileVerify;
+  final List<TrustBadge> trustBadges;
 
-    factory InboxRequest.fromJson(Map<String, dynamic> json) => InboxRequest(
-        id: json["id"],
-        profileId: json["profile_id"],
-        name: json["name"],
-        isNameHidden: json["is_name_hidden"],
-        age: json["age"],
-        height: json["height"],
-        religion: json["religion"],
-        caste: json["caste"],
-        community: json["community"],
-        motherTongue: json["mother_tongue"],
-        education: json["education"],
-        occupation: json["occupation"],
-        city: json["city"],
-        state: json["state"],
-        country: json["country"],
-        location: json["location"],
-        imageUrl: json["image_url"],
-        isPhotoHidden: json["is_photo_hidden"],
-        verified: json["verified"],
-        isOnline: json["is_online"],
-        lastSeen: json["last_seen"],
-        isShortlisted: json["is_shortlisted"],
-        profileAvailable: json["profile_available"],
-        unavailableMessage: json["unavailable_message"],
-        privacy: Privacy.fromJson(json["privacy"]),
-        emailVerify: json["email_verify"],
-        mobileVerify: json["mobile_verify"],
-        trustBadges: List<TrustBadge>.from(json["trust_badges"].map((x) => TrustBadge.fromJson(x))),
-        requestId: json["request_id"],
-        requestType: json["request_type"],
-        typeLabel: json["type_label"],
-        requestStatus: json["request_status"],
-        statusLabel: json["status_label"],
-        direction: json["direction"],
-        date: DateTime.parse(json["date"]),
-        timeAgo: json["time_ago"],
-        respondedAt: json["responded_at"],
-        logId: json["log_id"],
-        isRemoved: json["is_removed"],
-        canRespond: json["can_respond"],
-        canWithdraw: json["can_withdraw"],
-        canDelete: json["can_delete"],
-    );
+  /// The request's own id (used for respond / withdraw / delete).
+  final int requestId;
 
-    Map<String, dynamic> toJson() => {
-        "id": id,
-        "profile_id": profileId,
-        "name": name,
-        "is_name_hidden": isNameHidden,
-        "age": age,
-        "height": height,
-        "religion": religion,
-        "caste": caste,
-        "community": community,
-        "mother_tongue": motherTongue,
-        "education": education,
-        "occupation": occupation,
-        "city": city,
-        "state": state,
-        "country": country,
-        "location": location,
-        "image_url": imageUrl,
-        "is_photo_hidden": isPhotoHidden,
-        "verified": verified,
-        "is_online": isOnline,
-        "last_seen": lastSeen,
-        "is_shortlisted": isShortlisted,
-        "profile_available": profileAvailable,
-        "unavailable_message": unavailableMessage,
-        "privacy": privacy.toJson(),
-        "email_verify": emailVerify,
-        "mobile_verify": mobileVerify,
-        "trust_badges": List<dynamic>.from(trustBadges.map((x) => x.toJson())),
-        "request_id": requestId,
-        "request_type": requestType,
-        "type_label": typeLabel,
-        "request_status": requestStatus,
-        "status_label": statusLabel,
-        "direction": direction,
-        "date": date.toIso8601String(),
-        "time_ago": timeAgo,
-        "responded_at": respondedAt,
-        "log_id": logId,
-        "is_removed": isRemoved,
-        "can_respond": canRespond,
-        "can_withdraw": canWithdraw,
-        "can_delete": canDelete,
+  /// `name`, `photo`, `number` (or `mobile`) or `horoscope`.
+  final String requestType;
+  final String typeLabel;
+  final int requestStatus;
+  final String statusLabel;
+  final String direction;
+  final DateTime? date;
+  final String timeAgo;
+  final DateTime? respondedAt;
+  final dynamic logId;
+  final bool isRemoved;
+  final bool canRespond;
+  final bool canWithdraw;
+  final bool canDelete;
+
+  bool get isSent => direction.toLowerCase() == 'sent';
+
+  /// [requestType] normalised to `name` / `photo` / `number` / `horoscope`.
+  String get typeKey {
+    final t = requestType.toLowerCase();
+    if (t.contains('photo')) return 'photo';
+    if (t.contains('horo')) return 'horoscope';
+    if (t.contains('num') || t.contains('mobile') || t.contains('phone')) {
+      return 'number';
+    }
+    if (t.contains('name')) return 'name';
+    return t;
+  }
+
+  /// Status from `status_label`, falling back to the numeric
+  /// `request_status` (0 pending, 1 accepted, 2 declined, 3 withdrawn).
+  RequestState get status {
+    final l = statusLabel.toLowerCase();
+    if (l.contains('withdraw')) return RequestState.withdrawn;
+    if (l.contains('accept') || l.contains('approv')) {
+      return RequestState.accepted;
+    }
+    if (l.contains('declin') || l.contains('reject')) {
+      return RequestState.declined;
+    }
+    if (l.contains('pend')) return RequestState.pending;
+    return switch (requestStatus) {
+      1 => RequestState.accepted,
+      2 => RequestState.declined,
+      3 => RequestState.withdrawn,
+      _ => RequestState.pending,
     };
-}
+  }
 
-class Privacy {
-    bool hideName;
-    bool hidePhoto;
-    bool hideHoroscope;
-    bool hideMobile;
-    bool canViewName;
-    bool canViewPhoto;
-    bool canViewHoroscope;
-    bool canViewMobile;
+  /// "28 Yrs · 5'4" · Hindu · Nair"
+  String get line1 => [
+        if (age > 0) '$age Yrs',
+        height,
+        religion,
+        caste.isNotEmpty ? caste : community,
+      ].where((e) => e.trim().isNotEmpty).join(' · ');
 
-    Privacy({
-        required this.hideName,
-        required this.hidePhoto,
-        required this.hideHoroscope,
-        required this.hideMobile,
-        required this.canViewName,
-        required this.canViewPhoto,
-        required this.canViewHoroscope,
-        required this.canViewMobile,
-    });
+  /// "Bachelors Degree · Software Engineer"
+  String get line2 =>
+      [education, occupation].where((e) => e.trim().isNotEmpty).join(' · ');
 
-    factory Privacy.fromJson(Map<String, dynamic> json) => Privacy(
-        hideName: json["hide_name"],
-        hidePhoto: json["hide_photo"],
-        hideHoroscope: json["hide_horoscope"],
-        hideMobile: json["hide_mobile"],
-        canViewName: json["can_view_name"],
-        canViewPhoto: json["can_view_photo"],
-        canViewHoroscope: json["can_view_horoscope"],
-        canViewMobile: json["can_view_mobile"],
-    );
+  /// "Kozhikode · Kerala · India"
+  String get line3 {
+    final parts =
+        [city, state, country].where((e) => e.trim().isNotEmpty).toList();
+    return parts.isNotEmpty ? parts.join(' · ') : location;
+  }
 
-    Map<String, dynamic> toJson() => {
-        "hide_name": hideName,
-        "hide_photo": hidePhoto,
-        "hide_horoscope": hideHoroscope,
-        "hide_mobile": hideMobile,
-        "can_view_name": canViewName,
-        "can_view_photo": canViewPhoto,
-        "can_view_horoscope": canViewHoroscope,
-        "can_view_mobile": canViewMobile,
-    };
-}
+  String? get photo => isPhotoHidden || imageUrl.isEmpty ? null : imageUrl;
 
-class TrustBadge {
-    String type;
-    String name;
-    String status;
-    bool isVerified;
-
-    TrustBadge({
-        required this.type,
-        required this.name,
-        required this.status,
-        required this.isVerified,
-    });
-
-    factory TrustBadge.fromJson(Map<String, dynamic> json) => TrustBadge(
-        type: json["type"],
-        name: json["name"],
-        status: json["status"],
-        isVerified: json["is_verified"],
-    );
-
-    Map<String, dynamic> toJson() => {
-        "type": type,
-        "name": name,
-        "status": status,
-        "is_verified": isVerified,
-    };
-}
-
-class Link {
-    String? url;
-    String label;
-    bool active;
-
-    Link({
-        required this.url,
-        required this.label,
-        required this.active,
-    });
-
-    factory Link.fromJson(Map<String, dynamic> json) => Link(
-        url: json["url"],
-        label: json["label"],
-        active: json["active"],
-    );
-
-    Map<String, dynamic> toJson() => {
-        "url": url,
-        "label": label,
-        "active": active,
-    };
-}
-
-class StatusCounts {
-    int all;
-    int pending;
-    int accepted;
-    int declined;
-    int withdrawn;
-
-    StatusCounts({
-        required this.all,
-        required this.pending,
-        required this.accepted,
-        required this.declined,
-        required this.withdrawn,
-    });
-
-    factory StatusCounts.fromJson(Map<String, dynamic> json) => StatusCounts(
-        all: json["all"],
-        pending: json["pending"],
-        accepted: json["accepted"],
-        declined: json["declined"],
-        withdrawn: json["withdrawn"],
-    );
-
-    Map<String, dynamic> toJson() => {
-        "all": all,
-        "pending": pending,
-        "accepted": accepted,
-        "declined": declined,
-        "withdrawn": withdrawn,
-    };
+  factory InboxRequest.fromJson(Map<String, dynamic> json) => InboxRequest(
+        id: _i(json['id']),
+        profileId: _s(json['profile_id']),
+        name: _s(json['name']),
+        isNameHidden: _b(json['is_name_hidden']),
+        age: _i(json['age']),
+        height: _s(json['height']),
+        religion: _s(json['religion']),
+        caste: _s(json['caste']),
+        community: _s(json['community']),
+        motherTongue: _s(json['mother_tongue']),
+        education: _s(json['education']),
+        occupation: _s(json['occupation']),
+        city: _s(json['city']),
+        state: _s(json['state']),
+        country: _s(json['country']),
+        location: _s(json['location']),
+        imageUrl: _s(json['image_url']),
+        isPhotoHidden: _b(json['is_photo_hidden']),
+        verified: _b(json['verified']),
+        isOnline: _b(json['is_online']),
+        lastSeen: _s(json['last_seen']),
+        isShortlisted: _b(json['is_shortlisted']),
+        profileAvailable: json['profile_available'] == null
+            ? true
+            : _b(json['profile_available']),
+        unavailableMessage: json['unavailable_message']?.toString(),
+        privacy: Privacy.fromJson(_map(json['privacy'])),
+        emailVerify: _b(json['email_verify']),
+        mobileVerify: _b(json['mobile_verify']),
+        trustBadges: [
+          for (final m in _maps(json['trust_badges'])) TrustBadge.fromJson(m)
+        ],
+        requestId: _i(json['request_id']),
+        requestType: _s(json['request_type']),
+        typeLabel: _s(json['type_label']),
+        requestStatus: _i(json['request_status']),
+        statusLabel: _s(json['status_label']),
+        direction: _s(json['direction']),
+        date: _d(json['date']),
+        timeAgo: _s(json['time_ago']),
+        respondedAt: _d(json['responded_at']),
+        logId: json['log_id'],
+        isRemoved: _b(json['is_removed']),
+        canRespond: _b(json['can_respond']),
+        canWithdraw: _b(json['can_withdraw']),
+        canDelete: _b(json['can_delete']),
+      );
 }

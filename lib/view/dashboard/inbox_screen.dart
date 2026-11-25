@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:vivahbharath_app/model/inbox_interest_model.dart';
+import 'package:vivahbharath_app/model/inbox_request_model.dart';
+import 'package:vivahbharath_app/model/view_request.dart';
 import 'package:vivahbharath_app/provider/home_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/profile_badges.dart';
+import 'package:vivahbharath_app/view/custom/request_actions.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
 import 'package:vivahbharath_app/view/drawer/common_activity.dart'
-    show openChatWith;
+    show openChatWith, confirmAction;
 import 'package:vivahbharath_app/view/drawer/manage_interset_screen.dart'
     show InterestFeed, activityPersonOf;
 
@@ -37,6 +40,23 @@ enum RequestKind {
   final String label;
   final String noun; // "Asked to see your photos"
   final IconData icon;
+
+  /// The request type sent to the API.
+  ViewRequestType get api => switch (this) {
+        RequestKind.name => ViewRequestType.name,
+        RequestKind.photo => ViewRequestType.photo,
+        RequestKind.number => ViewRequestType.mobile,
+        RequestKind.horoscope => ViewRequestType.horoscope,
+      };
+
+  /// Kind of an API request (`name` / `photo` / `number` / `horoscope`).
+  static RequestKind? ofApi(String typeKey) => switch (typeKey) {
+        'name' => RequestKind.name,
+        'photo' => RequestKind.photo,
+        'number' => RequestKind.number,
+        'horoscope' => RequestKind.horoscope,
+        _ => null,
+      };
 }
 
 enum HistoryRange {
@@ -93,6 +113,7 @@ class InboxEntry {
     this.kind,
     this.phone,
     this.api,
+    this.request,
   });
 
   /// Interest entries built from `GET inbox/interests`.
@@ -119,8 +140,35 @@ class InboxEntry {
         api: i,
       );
 
+  /// Request entries built from `GET inbox/requests`.
+  factory InboxEntry.fromRequest(InboxRequest r, RequestKind fallbackKind) =>
+      InboxEntry(
+        InboxPerson(
+          id: r.profileId.isEmpty ? 'VB[ID]' : r.profileId,
+          name: r.name,
+          nameHidden: r.isNameHidden,
+          lastSeen: r.isOnline ? 'Online now' : r.lastSeen,
+          line1: r.line1,
+          line2: r.line2,
+          line3: r.line3,
+          verified: r.verified,
+          online: r.isOnline,
+          shortlisted: r.isShortlisted,
+          photoUrl: r.photo,
+        ),
+        when: r.timeAgo,
+        status: switch (r.status) {
+          RequestState.accepted => InboxStatus.accepted,
+          RequestState.declined => InboxStatus.declined,
+          _ => InboxStatus.pending,
+        },
+        kind: RequestKind.ofApi(r.typeKey) ?? fallbackKind,
+        request: r,
+      );
+
   final InboxPerson person;
   final Interest? api; // interests only
+  final InboxRequest? request; // requests only
   final String when; // "2 days ago", "today"
   final int daysAgo; // used by the Shortlisted History filter
   InboxStatus status;
@@ -129,11 +177,10 @@ class InboxEntry {
 }
 
 // ── Non-interest sections ────────────────────────────────────────────────────
-// Interests load from the API (HomeProvider.inboxMatches). Requests,
-// Shortlisted and Contact views have no API wired yet, so they start empty.
+// Interests and Requests load from the API (HomeProvider.inboxMatches /
+// HomeProvider.getRequest). Shortlisted and Contact views have no API wired
+// yet, so they start empty.
 class InboxData {
-  final List<InboxEntry> requestsReceived = [];
-  final List<InboxEntry> requestsSent = [];
   final List<InboxEntry> shortlistedMe = [];
   final List<InboxEntry> shortlistedByMe = [];
   final List<InboxEntry> contactsByYou = [];
@@ -175,6 +222,10 @@ class _InboxScreenState extends State<InboxScreen> {
 
   bool get _received => _view == 0;
   bool get _isInterests => _section == InboxSection.interests;
+  bool get _isRequests => _section == InboxSection.requests;
+
+  /// Sections whose list, counts and status filter come from the server.
+  bool get _isServer => _isInterests || _isRequests;
 
   // ── Interests (API, shared with Manage Interest) ──────────────────────────
   HomeProvider get _home => context.read<HomeProvider>();
@@ -198,6 +249,27 @@ class _InboxScreenState extends State<InboxScreen> {
             _entries[i] ??= InboxEntry.fromInterest(i),
       ];
 
+  // ── Requests (API, shared with Manage Request) ───────────────────────────
+  final RequestFeed _rFeed = RequestFeed();
+  final Expando<InboxEntry> _rEntries = Expando();
+
+  RequestDirection get _rDir =>
+      _received ? RequestDirection.received : RequestDirection.sent;
+  RequestState? get _rStatus => switch (_status) {
+        InboxStatus.pending => RequestState.pending,
+        InboxStatus.accepted => RequestState.accepted,
+        InboxStatus.declined => RequestState.declined,
+        null => null,
+      };
+
+  /// Inbox has no Withdrawn filter, so withdrawn requests are left out here
+  /// (they are listed under Manage Request → Withdrawn).
+  List<InboxEntry> get _requestEntries => [
+        for (final r in _rFeed.items)
+          if (r.status != RequestState.withdrawn)
+            _rEntries[r] ??= InboxEntry.fromRequest(r, _kind),
+      ];
+
   void _changed() {
     if (mounted) setState(() {});
   }
@@ -208,14 +280,34 @@ class _InboxScreenState extends State<InboxScreen> {
         onChange: _changed, resetCounts: resetCounts);
   }
 
+  Future<void> _loadRequests({bool resetCounts = false}) async {
+    if (!_isRequests) return;
+    await _rFeed.load(_home, _rDir, _rStatus, _kind.api,
+        onChange: _changed, resetCounts: resetCounts);
+  }
+
+  /// Loads the current section from the API (no-op for local sections).
+  Future<void> _load({bool resetCounts = false}) async {
+    if (_isInterests) return _loadInterests(resetCounts: resetCounts);
+    if (_isRequests) return _loadRequests(resetCounts: resetCounts);
+  }
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadInterests());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  /// Status count for the chips and hero: server counts for interests.
+  /// Status count for the chips and hero: server counts for interests and
+  /// requests.
   int _statusCount(InboxStatus s) {
+    if (_isRequests) {
+      return _rFeed.count(switch (s) {
+        InboxStatus.pending => RequestState.pending,
+        InboxStatus.accepted => RequestState.accepted,
+        InboxStatus.declined => RequestState.declined,
+      });
+    }
     if (!_isInterests) return _count(_base, s);
     return _feed.count(switch (s) {
       InboxStatus.pending => InterestState.pending,
@@ -224,34 +316,31 @@ class _InboxScreenState extends State<InboxScreen> {
     });
   }
 
-  int get _allCount => _isInterests
+  int get _allCount => _isServer
       ? InboxStatus.values.fold(0, (n, s) => n + _statusCount(s))
       : _base.length;
 
   List<InboxEntry> get _source => switch (_section) {
         InboxSection.interests => _interestEntries,
-        InboxSection.requests =>
-          _received ? _data.requestsReceived : _data.requestsSent,
+        InboxSection.requests => _requestEntries,
         InboxSection.shortlisted =>
           _received ? _data.shortlistedMe : _data.shortlistedByMe,
         InboxSection.contacts =>
           _received ? _data.contactsByYou : _data.contactsByOthers,
       };
 
-  /// Entries before the status filter (requests are narrowed to the kind).
+  /// Entries before the status filter (requests are already narrowed to the
+  /// kind by the server).
   List<InboxEntry> get _base {
     var l = _source;
-    if (_section == InboxSection.requests) {
-      l = l.where((e) => e.kind == _kind).toList();
-    }
     if (_section == InboxSection.shortlisted && !_received) {
       l = l.where((e) => e.daysAgo <= _history.maxDays).toList();
     }
     return l;
   }
 
-  /// Interests are already filtered by the server.
-  List<InboxEntry> get _visible => _status == null || _isInterests
+  /// Interests and requests are already filtered by the server.
+  List<InboxEntry> get _visible => _status == null || _isServer
       ? _base
       : _base.where((e) => e.status == _status).toList();
 
@@ -264,7 +353,7 @@ class _InboxScreenState extends State<InboxScreen> {
       _view = 0;
       _status = null;
     });
-    _loadInterests(resetCounts: true);
+    _load(resetCounts: true);
   }
 
   void _pickView(int v) {
@@ -272,12 +361,21 @@ class _InboxScreenState extends State<InboxScreen> {
       _view = v;
       _status = null;
     });
-    _loadInterests(resetCounts: true);
+    _load(resetCounts: true);
   }
 
   void _pickStatus(InboxStatus? s) {
     setState(() => _status = s);
-    _loadInterests();
+    _load();
+  }
+
+  void _pickKind(RequestKind k) {
+    if (k == _kind) return;
+    setState(() {
+      _kind = k;
+      _status = null;
+    });
+    _loadRequests(resetCounts: true);
   }
 
   /// Shows [error] or [success], and reloads the list after a change.
@@ -291,6 +389,54 @@ class _InboxScreenState extends State<InboxScreen> {
 
   Future<void> _declineInterest(Interest i) async =>
       _afterInterest(await _feed.decline(i, _changed), 'Interest declined');
+
+  /// Shows [error] or [success], and reloads the requests after a change.
+  Future<void> _afterRequest(String? error, String success) async {
+    if (mounted) _toast(error ?? success);
+    if (error == null) await _loadRequests();
+  }
+
+  Future<void> _approveRequest(InboxRequest r, RequestKind k) async =>
+      _afterRequest(await _rFeed.accept(r, _changed), '${k.label} shared');
+
+  Future<void> _declineRequest(InboxRequest r) async =>
+      _afterRequest(await _rFeed.decline(r, _changed), 'Request declined');
+
+  Future<void> _revokeRequest(InboxRequest r, RequestKind k) async {
+    final ok = await confirmAction(
+      context,
+      title: 'Revoke access?',
+      message: 'This member will no longer be able to see your ${k.noun}.',
+      confirm: 'Revoke',
+    );
+    if (!ok || !mounted) return;
+    await _afterRequest(await _rFeed.decline(r, _changed), 'Access revoked');
+  }
+
+  Future<void> _deleteDeclinedRequest(InboxRequest r) async {
+    final ok = await confirmAction(
+      context,
+      title: 'Delete this declined request?',
+      message: 'It will be removed from your list only.',
+      confirm: 'Delete',
+    );
+    if (!ok || !mounted) return;
+    await _afterRequest(
+        await _rFeed.deleteDeclined(r, _changed), 'Request deleted');
+  }
+
+  Future<void> _withdrawRequest(InboxRequest r, RequestKind k) async {
+    final ok = await confirmAction(
+      context,
+      title: 'Withdraw your request?',
+      message:
+          'Your ${k.label.toLowerCase()} request will be removed for both of you. You can send it again later from their profile.',
+      confirm: 'Withdraw',
+    );
+    if (!ok || !mounted) return;
+    await _afterRequest(
+        await _rFeed.withdraw(r, _changed), 'Request withdrawn');
+  }
 
   // ── Actions ────────────────────────────────────────────────────────────────
   void _toast(String msg, {VoidCallback? onUndo}) {
@@ -311,12 +457,6 @@ class _InboxScreenState extends State<InboxScreen> {
                 onPressed: onUndo,
               ),
       ));
-  }
-
-  void _setStatus(InboxEntry e, InboxStatus s, String msg) {
-    final old = e.status;
-    setState(() => e.status = s);
-    _toast(msg, onUndo: () => setState(() => e.status = old));
   }
 
   void _removeFrom(List<InboxEntry> list, InboxEntry e, String msg) {
@@ -347,7 +487,16 @@ class _InboxScreenState extends State<InboxScreen> {
   @override
   Widget build(BuildContext context) {
     final rows = _visible;
-    final iPage = _isInterests ? _feed : null;
+    // Load state of the API-backed sections (null for local sections).
+    final ({bool loading, bool loaded, String? error})? page = _isInterests
+        ? (loading: _feed.loading, loaded: _feed.loaded, error: _feed.error)
+        : _isRequests
+            ? (
+                loading: _rFeed.loading,
+                loaded: _rFeed.loaded,
+                error: _rFeed.error,
+              )
+            : null;
 
     return Scaffold(
       backgroundColor: AppColors.bgBottom,
@@ -396,7 +545,7 @@ class _InboxScreenState extends State<InboxScreen> {
               const SizedBox(height: 12),
               Expanded(
                 child: RefreshIndicator(
-                  onRefresh: _loadInterests,
+                  onRefresh: _load,
                   child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -406,21 +555,11 @@ class _InboxScreenState extends State<InboxScreen> {
                     if (_section == InboxSection.requests) ...[
                       _KindGrid(
                         current: _kind,
-                        counts: {
-                          for (final k in RequestKind.values)
-                            k: _source.where((e) => e.kind == k).length,
-                        },
-                        onPick: (k) => setState(() {
-                          _kind = k;
-                          _status = null;
-                        }),
+                        // The server only counts the selected type.
+                        counts: {_kind: _allCount},
+                        onPick: _pickKind,
                       ),
                       const SizedBox(height: 12),
-                    ],
-                    if (_section == InboxSection.interests ||
-                        _section == InboxSection.requests) ...[
-                      _statusChips(),
-                      const SizedBox(height: 14),
                     ],
                     if (_section == InboxSection.shortlisted && !_received) ...[
                       Row(
@@ -444,17 +583,17 @@ class _InboxScreenState extends State<InboxScreen> {
                       const SizedBox(height: 12),
                     ],
                     if (rows.isEmpty &&
-                        iPage != null &&
-                        iPage.error == null &&
-                        (iPage.loading || !iPage.loaded))
+                        page != null &&
+                        page.error == null &&
+                        (page.loading || !page.loaded))
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 40),
                         child: Center(child: CircularProgressIndicator()),
                       )
-                    else if (rows.isEmpty && iPage?.error != null) ...[
-                      _EmptyBox(iPage!.error!),
+                    else if (rows.isEmpty && page?.error != null) ...[
+                      _EmptyBox(page!.error!),
                       TextButton(
-                        onPressed: _loadInterests,
+                        onPressed: _load,
                         child: const Text('Try again'),
                       ),
                     ] else if (rows.isEmpty)
@@ -488,15 +627,17 @@ class _InboxScreenState extends State<InboxScreen> {
 
   // ── Hero summary per view ────────────────────────────────────────────────
   Widget _hero() {
+    const statuses = [
+      InboxStatus.pending,
+      InboxStatus.accepted,
+      InboxStatus.declined,
+    ];
     final counts = [
       ('Pending', _statusCount(InboxStatus.pending)),
-      (
-        _section == InboxSection.requests ? 'Approved' : 'Accepted',
-        _statusCount(InboxStatus.accepted)
-      ),
+      ('Accepted', _statusCount(InboxStatus.accepted)),
       ('Declined', _statusCount(InboxStatus.declined)),
     ];
-    final n = _isInterests ? _allCount : _source.length;
+    final n = _isServer ? _allCount : _source.length;
 
     switch (_section) {
       case InboxSection.interests:
@@ -510,6 +651,9 @@ class _InboxScreenState extends State<InboxScreen> {
               ? 'Respond to keep the conversation going'
               : "We'll let you know as soon as they reply",
           counts: counts,
+          // Tap a tile to filter by that status; tap it again to show all.
+          selected: _status == null ? null : statuses.indexOf(_status!),
+          onPick: (i) => _pickStatus(i == null ? null : statuses[i]),
         );
       case InboxSection.requests:
         return _Hero(
@@ -520,6 +664,9 @@ class _InboxScreenState extends State<InboxScreen> {
               ? 'You decide who can see your private details'
               : "Ask to see a member's name, photo, number or horoscope",
           counts: counts,
+          // Tap a tile to filter by that status; tap it again to show all.
+          selected: _status == null ? null : statuses.indexOf(_status!),
+          onPick: (i) => _pickStatus(i == null ? null : statuses[i]),
         );
       case InboxSection.shortlisted:
         return _Hero(
@@ -555,27 +702,6 @@ class _InboxScreenState extends State<InboxScreen> {
     }
   }
 
-  Widget _statusChips() {
-    final items = <(InboxStatus?, String)>[
-      (null, 'All ($_allCount)'),
-      (InboxStatus.pending, 'Pending (${_statusCount(InboxStatus.pending)})'),
-      (InboxStatus.accepted, 'Accepted (${_statusCount(InboxStatus.accepted)})'),
-      (InboxStatus.declined, 'Declined (${_statusCount(InboxStatus.declined)})'),
-    ];
-    return SizedBox(
-      height: 38,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => FilterPill(
-          label: items[i].$2,
-          selected: items[i].$1 == _status,
-          onTap: () => _pickStatus(items[i].$1),
-        ),
-      ),
-    );
-  }
 
   String _emptyText() {
     final dir = _received ? 'received' : 'sent';
@@ -684,42 +810,63 @@ class _InboxScreenState extends State<InboxScreen> {
       // Requests
       case InboxSection.requests:
         final k = e.kind!;
+        final r = e.request;
+        if (r == null) return null;
+        if (_rFeed.isBusy(r)) {
+          return _statusPill(
+              'Updating…', Icons.hourglass_top_rounded, _Tone.waiting);
+        }
         switch (e.status) {
           case InboxStatus.pending:
-            return _received
+            if (_received) {
+              return r.canRespond
+                  ? _pair(
+                      _outline('Decline', Icons.close_rounded,
+                          () => _declineRequest(r)),
+                      _primary('Approve', Icons.check_rounded,
+                          () => _approveRequest(r, k)),
+                    )
+                  : _statusPill(
+                      'Pending', Icons.schedule_rounded, _Tone.waiting);
+            }
+            final waiting = _statusPill(
+                'Awaiting response', Icons.schedule_rounded, _Tone.waiting);
+            return r.canWithdraw
                 ? _pair(
-                    _outline('Decline', Icons.close_rounded,
-                        () => _setStatus(e, InboxStatus.declined, 'Request declined')),
-                    _primary('Approve', Icons.check_rounded,
-                        () => _setStatus(e, InboxStatus.accepted,
-                            '${k.label} shared')),
+                    waiting,
+                    _outline('Withdraw', Icons.undo_rounded,
+                        () => _withdrawRequest(r, k)),
                   )
-                : _pair(
-                    _statusPill('Awaiting response', Icons.schedule_rounded,
-                        _Tone.waiting),
-                    _outline('Withdraw', Icons.undo_rounded, () {
-                      final list = _data.requestsSent;
-                      final i = list.indexOf(e);
-                      setState(() => list.removeAt(i));
-                      _toast('Request withdrawn',
-                          onUndo: () => setState(() => list.insert(i, e)));
-                    }),
-                  );
+                : waiting;
           case InboxStatus.accepted:
-            return _received
-                ? _statusWithLink('${k.label} shared', 'Revoke access',
-                    () => _setStatus(e, InboxStatus.declined, 'Access revoked'),
-                    tone: _Tone.ok)
-                : _pair(
-                    _statusPill('Approved', Icons.check_rounded, _Tone.ok),
-                    _primary('View ${k.noun}', Icons.visibility_outlined,
-                        () {/* TODO: open */}),
-                  );
+            if (_received) {
+              return r.canRespond
+                  ? _statusWithLink('${k.label} shared', 'Revoke access',
+                      () => _revokeRequest(r, k),
+                      tone: _Tone.ok)
+                  : _statusPill(
+                      '${k.label} shared', Icons.check_rounded, _Tone.ok);
+            }
+            return _pair(
+              _statusPill('Approved', Icons.check_rounded, _Tone.ok),
+              _primary('View ${k.noun}', Icons.visibility_outlined,
+                  () {/* TODO: open */}),
+            );
           case InboxStatus.declined:
-            return _received
-                ? _statusWithLink('Declined', 'Undo',
-                    () => setState(() => e.status = InboxStatus.pending))
+            final declined = _received && r.canRespond
+                ? _statusWithLink(
+                    'Declined', 'Approve', () => _approveRequest(r, k))
                 : _statusPill('Declined', Icons.close_rounded, _Tone.bad);
+            if (!canDeleteDeclinedRequest(r)) return declined;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                declined,
+                const SizedBox(height: 8),
+                _outline('Delete', Icons.delete_outline_rounded,
+                    () => _deleteDeclinedRequest(r)),
+              ],
+            );
         }
 
       // Shortlisted
@@ -920,6 +1067,8 @@ class _Hero extends StatelessWidget {
     required this.subtitle,
     this.counts,
     this.footer,
+    this.selected,
+    this.onPick,
   });
 
   final IconData icon;
@@ -928,6 +1077,59 @@ class _Hero extends StatelessWidget {
   final String subtitle;
   final List<(String, int)>? counts;
   final Widget? footer;
+
+  /// Index of the highlighted count tile (null = none / all).
+  final int? selected;
+
+  /// Makes the count tiles tappable: called with the tapped index, or null
+  /// when the selected tile is tapped again.
+  final ValueChanged<int?>? onPick;
+
+  Widget _countTile(int i) {
+    final sel = i == selected;
+    final (label, value) = counts![i];
+    final fg = sel ? AppColors.navy : Colors.white;
+    final tile = Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: sel ? Colors.white : Colors.white.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+            color: sel ? Colors.white : Colors.white.withValues(alpha: 0.22)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            '$value',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: sel ? FontWeight.w700 : FontWeight.w400,
+              color: sel ? AppColors.navy : Colors.white.withValues(alpha: 0.85),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (onPick == null) return tile;
+    return Semantics(
+      button: true,
+      selected: sel,
+      label: '$label requests, $value',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onPick!(sel ? null : i),
+        child: tile,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -989,36 +1191,7 @@ class _Hero extends StatelessWidget {
               children: [
                 for (var i = 0; i < counts!.length; i++) ...[
                   if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.22)),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            '${counts![i].$2}',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                          Text(
-                            counts![i].$1,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white.withValues(alpha: 0.85),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  Expanded(child: _countTile(i)),
                 ],
               ],
             ),

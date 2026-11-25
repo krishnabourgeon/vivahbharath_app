@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:vivahbharath_app/provider/matches_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/interest_actions.dart';
+import 'package:vivahbharath_app/view/custom/request_actions.dart'
+    show sendRequestApi;
 import 'package:vivahbharath_app/model/view_request.dart';
 import 'package:vivahbharath_app/view/custom/profile_badges.dart';
 import 'package:vivahbharath_app/view/custom/request_access.dart';
@@ -399,10 +401,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       if (widget.onRequestAccess != null) {
         error = await widget.onRequestAccess!(t);
       } else if (_p.apiId != null) {
-        error = await context.read<MatchesProvider>().sendViewRequestTo(
-          _p.apiId!,
-          t,
-        );
+        error = await sendRequestApi(_p.apiId, t);
       } else {
         error = 'This profile cannot be requested right now';
       }

@@ -5,6 +5,8 @@ import 'package:vivahbharath_app/model/match_profile.dart';
 import 'package:vivahbharath_app/model/shortlist_model.dart';
 import 'package:vivahbharath_app/model/view_request.dart';
 import 'package:vivahbharath_app/services/service_config.dart';
+import 'package:vivahbharath_app/view/custom/request_actions.dart'
+    show sendRequestApi;
 
 /// One tab's list plus its paging / loading state.
 class MatchPage {
@@ -283,7 +285,7 @@ class MatchesProvider extends ChangeNotifier {
     if (!_requestBusy.add(busyKey)) return null;
     notifyListeners();
     try {
-      final error = await sendViewRequestTo(id, type);
+      final error = await sendRequestApi(id, type);
       if (error == null) _markRequested(p, type);
       return error;
     } finally {
@@ -292,21 +294,7 @@ class MatchesProvider extends ChangeNotifier {
     }
   }
 
-  /// Sends a view request to member [receiverId] without touching any list.
-  /// Returns null on success, or an error message to show.
-  Future<String?> sendViewRequestTo(int receiverId, ViewRequestType type) async {
-    try {
-      final res = await _service.sendRequest(type.apiValue, receiverId);
-      if (res.isValue) return null;
-      final err = res.asError?.error;
-      return err is ErrorResponseModel
-          ? (err.errorMessage ?? 'Could not send your request')
-          : 'Could not send your request';
-    } catch (e) {
-      debugPrint('MatchesProvider: request ${type.apiValue} $receiverId failed: $e');
-      return 'Could not send your request. Please try again';
-    }
-  }
+
 
   /// Marks [type] as requested on [p] and on the same member in every tab.
   void markRequested(MatchProfile p, ViewRequestType type) {

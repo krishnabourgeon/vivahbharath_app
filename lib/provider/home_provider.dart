@@ -5,12 +5,15 @@ import 'package:vivahbharath_app/model/contacts_viewed_by_me_model.dart';
 import 'package:vivahbharath_app/model/contacts_viewed_you_model.dart';
 import 'package:vivahbharath_app/model/dashboard_model.dart';
 import 'package:vivahbharath_app/model/all_matches_model.dart';
+import 'package:vivahbharath_app/model/delete_withdraw_request_model.dart';
+import 'package:vivahbharath_app/model/deleteforme_request_model.dart';
 import 'package:vivahbharath_app/model/dont_show_matches_model.dart';
 import 'package:vivahbharath_app/model/dont_show_model.dart';
 import 'package:vivahbharath_app/model/education_matches_model.dart';
 import 'package:vivahbharath_app/model/error_response_model.dart';
 import 'package:vivahbharath_app/model/family_matches_model.dart';
 import 'package:vivahbharath_app/model/inbox_interest_model.dart';
+import 'package:vivahbharath_app/model/inbox_request_model.dart';
 // import 'package:vivahbharath_app/model/interest_received_all.dart';
 // import 'package:vivahbharath_app/model/interest_recevied_model.dart';
 //import 'package:vivahbharath_app/model/interest_send_model.dart';
@@ -20,6 +23,7 @@ import 'package:vivahbharath_app/model/online_matches_model.dart';
 import 'package:vivahbharath_app/model/privacy_settings_body.dart';
 import 'package:vivahbharath_app/model/privacy_settings_model.dart';
 import 'package:vivahbharath_app/model/profession_matches_model.dart';
+import 'package:vivahbharath_app/model/profile_id_search_model.dart';
 import 'package:vivahbharath_app/model/religion_match_model.dart';
 import 'package:vivahbharath_app/model/request_model.dart';
 import 'package:vivahbharath_app/model/respond_interest_model.dart';
@@ -32,6 +36,7 @@ import 'package:vivahbharath_app/model/shortlisted_you_model.dart';
 import 'package:vivahbharath_app/model/viewed_by_me_model.dart';
 import 'package:vivahbharath_app/model/viewed_me_model.dart';
 import 'package:vivahbharath_app/model/withdraw_model.dart';
+import 'package:vivahbharath_app/model/withdraw_request_model.dart';
 import 'package:vivahbharath_app/services/provider_helper_class.dart';
 
 class HomeProvider extends ProviderHelperClass with ChangeNotifier {
@@ -50,6 +55,10 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
   RespondInterestModel? respondInterestModel;
   RequestModel? requestModel;
   RespondRequestModel? respondRequestModel;
+  WithdrawRequestModel? withdrawRequestModel;
+  InboxRequestModel? inboxRequestModel;
+  DeleteformeRequestModel? deleteForMeRequestModel;
+  DeleteWithdrawRequestModel? deleteWithdrawRequestModel;
   ShortListModel? shortListModel;
   ContactsViewedByMeModel? contactsViewedByMeModel;
   ContactsViewedYouModel? contactsViewedYouModel;
@@ -63,6 +72,8 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
   SendInterestModel? sendInterestModel;
   WithdrawModel? withdrawModel;
   SendRequestModel? sendRequestModel;
+  ProfileIdSearchModel? profileIdSearchModel;
+  
 
 
   @override
@@ -323,132 +334,6 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
     }
   }
 
-  // Future<void> interestReceivedAll() async {
-  //   updateLoadState(LoaderState.loading);
-  //   final network = await CommonFunctions.checkInternetConnection();
-  //   if (network) {
-  //     try {
-  //       var res = await serviceConfig.interestReceivedAll();
-  //       if (res.isValue) {
-  //         interestReceivedAllModel = res.asValue!.value;
-  //         updateLoadState(LoaderState.loaded);
-
-  //         notifyListeners();
-  //       } else {
-  //         updateLoadState(LoaderState.loaded);
-  //       }
-  //     } catch (e) {
-  //       debugPrint('exception in interest received all: $e');
-  //       updateLoadState(LoaderState.loaded);
-  //     }
-  //   }
-  // }
-
-  // Future<void> interestReceived(int status) async {
-  //   updateLoadState(LoaderState.loading);
-  //   final network = await CommonFunctions.checkInternetConnection();
-  //   if (network) {
-  //     try {
-  //       var res = await serviceConfig.interestReceived(status);
-  //       if (res.isValue) {
-  //         interestReceivedModel = res.asValue!.value;
-  //         updateLoadState(LoaderState.loaded);
-
-  //         notifyListeners();
-  //       } else {
-  //         updateLoadState(LoaderState.loaded);
-  //       }
-  //     } catch (e) {
-  //       debugPrint('exception in interest received: $e');
-  //       updateLoadState(LoaderState.loaded);
-  //     }
-  //   }
-  // }
-
-  // Future<void> interestSend(int status) async {
-  //   updateLoadState(LoaderState.loading);
-  //   final network = await CommonFunctions.checkInternetConnection();
-  //   if (network) {
-  //     try {
-  //       var res = await serviceConfig.interestSend(status);
-  //       if (res.isValue) {
-  //         interestSendModel = res.asValue!.value;
-  //         updateLoadState(LoaderState.loaded);
-
-  //         notifyListeners();
-  //       } else {
-  //         updateLoadState(LoaderState.loaded);
-  //       }
-  //     } catch (e) {
-  //       debugPrint('exception in interest send: $e');
-  //       updateLoadState(LoaderState.loaded);
-  //     }
-  //   }
-  // }
-
-  // Future<void> respondInterest(int interestid, String status) async {
-  //   updateLoadState(LoaderState.loading);
-  //   final network = await CommonFunctions.checkInternetConnection();
-  //   if (network) {
-  //     try {
-  //       var res = await serviceConfig.respondInterest(interestid, status);
-  //       if (res.isValue) {
-  //         respondInterestModel = res.asValue!.value;
-  //         updateLoadState(LoaderState.loaded);
-
-  //         notifyListeners();
-  //       } else {
-  //         updateLoadState(LoaderState.loaded);
-  //       }
-  //     } catch (e) {
-  //       debugPrint('exception in interest respond: $e');
-  //       updateLoadState(LoaderState.loaded);
-  //     }
-  //   }
-  // }
-
-  // Future<void> request(String type) async {
-  //   updateLoadState(LoaderState.loading);
-  //   final network = await CommonFunctions.checkInternetConnection();
-  //   if (network) {
-  //     try {
-  //       var res = await serviceConfig.request(type);
-  //       if (res.isValue) {
-  //         requestModel = res.asValue!.value;
-  //         updateLoadState(LoaderState.loaded);
-
-  //         notifyListeners();
-  //       } else {
-  //         updateLoadState(LoaderState.loaded);
-  //       }
-  //     } catch (e) {
-  //       debugPrint('exception in request: $e');
-  //       updateLoadState(LoaderState.loaded);
-  //     }
-  //   }
-  // }
-
-  // Future<void> respondRequest(int requestid, String status) async {
-  //   updateLoadState(LoaderState.loading);
-  //   final network = await CommonFunctions.checkInternetConnection();
-  //   if (network) {
-  //     try {
-  //       var res = await serviceConfig.requestRespond(requestid, status);
-  //       if (res.isValue) {
-  //         respondRequestModel = res.asValue!.value;
-  //         updateLoadState(LoaderState.loaded);
-
-  //         notifyListeners();
-  //       } else {
-  //         updateLoadState(LoaderState.loaded);
-  //       }
-  //     } catch (e) {
-  //       debugPrint('exception in request respond: $e');
-  //       updateLoadState(LoaderState.loaded);
-  //     }
-  //   }
-  // }
-
   Future<void> shortlist(int id) async {
     updateLoadState(LoaderState.loading);
     final network = await CommonFunctions.checkInternetConnection();
@@ -491,6 +376,111 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
       }
     }
   }
+
+
+
+  Future<void> respondRequest(String requestid, String status) async {
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if(network) {
+      try{
+        var res = await serviceConfig.respondRequest(requestid, status);
+        if(res.isValue){
+          respondRequestModel = res.asValue!.value;
+          updateLoadState(LoaderState.loaded);
+          notifyListeners();
+        } else {
+          updateLoadState(LoaderState.loaded);
+        }
+      } catch (e) {
+        debugPrint('exception in respond request: $e');
+        updateLoadState(LoaderState.loaded);
+      }
+    }
+  }
+
+  Future<void> getRequest(String direction, String status, String type) async {
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if(network) {
+      try{
+        var res = await serviceConfig.getRequest(direction, status, type);
+        if(res.isValue){
+          inboxRequestModel = res.asValue!.value;
+          updateLoadState(LoaderState.loaded);
+          notifyListeners();
+        } else {
+          updateLoadState(LoaderState.loaded);
+        }
+      } catch (e) {
+        debugPrint('exception in respond request: $e');
+        updateLoadState(LoaderState.loaded);
+      }
+    }
+  }
+
+
+  Future<void> withdrawRequest(String requestid) async {
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if(network) {
+      try{
+        var res = await serviceConfig.withdrawRequest(requestid);
+        if(res.isValue){
+          withdrawRequestModel = res.asValue!.value;
+          updateLoadState(LoaderState.loaded);
+          notifyListeners();
+        } else {
+          updateLoadState(LoaderState.loaded);
+        }
+      } catch (e) {
+        debugPrint('exception in withdraw request: $e');
+        updateLoadState(LoaderState.loaded);
+      }
+    }
+  }
+
+
+  Future<void> deleteForMeRequest(String requestid, int receiverid ,String requestType) async {
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if(network) {
+      try{
+        var res = await serviceConfig.deleteForMe(requestid,receiverid,requestType);
+        if(res.isValue){
+          deleteForMeRequestModel = res.asValue!.value;
+          updateLoadState(LoaderState.loaded);
+          notifyListeners();
+        } else {
+          updateLoadState(LoaderState.loaded);
+        }
+      } catch (e) {
+        debugPrint('exception in delete for me request: $e');
+        updateLoadState(LoaderState.loaded);
+      }
+    }
+  }
+
+  Future<void> deleteWithdrawRequest(String requestid, int receiverid ,String requestType) async {
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if(network) {
+      try{
+        var res = await serviceConfig.deleteWithdrawRequest(requestid,receiverid,requestType);
+        if(res.isValue){
+          deleteWithdrawRequestModel = res.asValue!.value;
+          updateLoadState(LoaderState.loaded);
+          notifyListeners();
+        } else {
+          updateLoadState(LoaderState.loaded);
+        }
+      } catch (e) {
+        debugPrint('exception in delete withdraw request: $e');
+        updateLoadState(LoaderState.loaded);
+      }
+    }
+  }
+
 
 
   Future<void> contactsViewedByMe() async {
@@ -774,6 +764,69 @@ Future<void> onlineMatches() async {
       }
     }
   } 
+
+  // ── Profile ID search (GET search/profile/{id}) ───────────────────────────
+  // Own flags instead of [loaderState], which every other call also flips.
+
+  bool profileIdSearchLoading = false;
+
+  /// Message to show when the last profile ID search failed (null = no error).
+  String? profileIdSearchError;
+
+  int _profileIdRequest = 0;
+
+  /// Searches members by profile ID (e.g. VBM26532747M).
+  ///
+  /// Returns the matches as [MatchProfile]s (empty = no member with that ID),
+  /// or null on failure with the reason in [profileIdSearchError]. The raw
+  /// response is kept in [profileIdSearchModel].
+  Future<List<MatchProfile>?> profileidSearch(String profileId) async {
+    final id = profileId.trim().toUpperCase();
+    final req = ++_profileIdRequest;
+    profileIdSearchModel = null;
+    profileIdSearchError = null;
+    if (id.isEmpty) {
+      profileIdSearchError = 'Enter a profile ID';
+      notifyListeners();
+      return null;
+    }
+    profileIdSearchLoading = true;
+    notifyListeners();
+
+    List<MatchProfile>? result;
+    String? error;
+    ProfileIdSearchModel? model;
+    final network = await CommonFunctions.checkInternetConnection();
+    if (!network) {
+      error = 'No internet connection. Please check your network and try again';
+    } else {
+      try {
+        var res = await serviceConfig.profileidSearch(id);
+        if (res.isValue) {
+          model = res.asValue!.value as ProfileIdSearchModel;
+          result = model.matchProfiles;
+        } else {
+          final e = res.asError?.error;
+          error = e is ErrorResponseModel && e.errorMessage != null
+              ? e.errorMessage
+              : 'No profile found with ID $id';
+        }
+      } catch (e) {
+        debugPrint("exception in profile id search : $e");
+        error = 'Could not search for $id. Please try again';
+      }
+    }
+
+    // A newer search started meanwhile: let it own the shared state.
+    if (req == _profileIdRequest) {
+      profileIdSearchModel = model;
+      profileIdSearchError = error;
+      profileIdSearchLoading = false;
+      notifyListeners();
+    }
+    return result;
+  }
+
 
 
   PrivacySettingsModel? privacySettingsModel;

@@ -77,6 +77,7 @@ class SearchOptions extends ChangeNotifier {
     'residential',
     'birthStar',
     'hobbies',
+    'currency',
   ];
 
   final Map<String, List<Opt>> _opts = {};
@@ -137,6 +138,7 @@ class SearchOptions extends ChangeNotifier {
       rp.getResidentialStatuses(),
       rp.getStars(),
       rp.getHobbies(),
+      rp.getCurrencies(),
     ]);
 
     final languages = _toOpts(rp.motherTongueModel?.languages);
@@ -166,13 +168,14 @@ class SearchOptions extends ChangeNotifier {
     _set('residential', _toOpts(rp.residentialModel?.residentialStatuses));
     _set('birthStar', _toOpts(rp.starsModel?.stars));
     _set('hobbies', _toOpts(rp.hobbiesModel?.hobbies));
+    _set('currency', _toOpts(rp.currenciesModel?.currencies));
     _loading.removeAll(baseKeys);
     notifyListeners();
   }
 
   /// Fetches a dependent list into store [key].
   ///
-  /// [kind] is `caste`, `subCaste`, `state` or `city`. [parentNames] are the
+  /// [kind] is `caste`, `subCaste`, `state`, `city` or `salary`. [parentNames] are the
   /// picked parent values, looked up in list [parentKey] to get their ids;
   /// with several parents the results are merged.
   ///
@@ -248,6 +251,10 @@ class SearchOptions extends ChangeNotifier {
         rp.districtModel = null;
         await rp.getDistrict(id);
         return _toOpts(rp.districtModel?.districts);
+      case 'salary': // income slabs of a currency (GET incomes/{currencyId})
+        rp.incomeModel = null;
+        await rp.getIncomes(id);
+        return _toOpts(rp.incomeModel?.incomes);
       default:
         throw ArgumentError.value(kind, 'kind');
     }

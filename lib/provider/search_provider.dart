@@ -24,7 +24,7 @@ class SearchException implements Exception {
   String toString() => message;
 }
 
-/// Basic / Advanced / Keyword / Profile ID search against the API.
+/// Basic / Advanced / Keyword search against the API.
 ///
 /// Turns the form's [SearchCriteria] (option names) into request bodies
 /// (option ids from [SearchOptions]) and reads the profiles leniently with
@@ -38,13 +38,10 @@ class SearchApi {
   // ── Searches ──────────────────────────────────────────────────────────────
   /// Runs the search described by [c] and returns page [page] (1-based).
   ///
-  /// A [SearchType.profileId] search returns every match in one page.
+  /// Profile ID searches go through `HomeProvider.profileidSearch` instead.
   Future<SearchPageResult> run(SearchCriteria c, {int page = 1}) async {
-    if (c.type == SearchType.profileId) {
-      final id = c.values['profileId'] ?? '';
-      final list = await byProfileId(id);
-      return SearchPageResult(list, total: list.length, lastPage: 1);
-    }
+    assert(c.type != SearchType.profileId,
+        'Use HomeProvider.profileidSearch for profile ID search');
     final advanced = c.type == SearchType.advanced;
     final path = advanced ? advancedPath : basicPath;
     final body = advanced
@@ -56,17 +53,6 @@ class SearchApi {
       fallback: 'Could not load search results. Please try again',
     );
     return _parsePage(res);
-  }
-
-  /// Members whose profile ID matches [profileId] (`search/profile/{id}`).
-  Future<List<MatchProfile>> byProfileId(String profileId) async {
-    final id = profileId.trim().toUpperCase();
-    if (id.isEmpty) throw SearchException('Enter a profile ID');
-    final res = await _call(
-      () => BaseClient.get('search/profile/${Uri.encodeComponent(id)}'),
-      fallback: 'No profile found with ID $id',
-    );
-    return _parsePage(res).profiles;
   }
 
   /// Runs a [BaseClient] request and returns the decoded JSON body, or throws

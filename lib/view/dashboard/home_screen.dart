@@ -8,9 +8,11 @@ import 'package:vivahbharath_app/provider/home_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/app_icon.dart';
 import 'package:vivahbharath_app/view/custom/interest_actions.dart';
+import 'package:vivahbharath_app/view/custom/membership_dialog.dart';
 import 'package:vivahbharath_app/view/custom/responsive.dart';
 import 'package:vivahbharath_app/view/dashboard/dashboard_shell.dart';
 import 'package:vivahbharath_app/view/dashboard/home_drawer.dart';
+import 'package:vivahbharath_app/view/dashboard/search_screen.dart' show SearchScreen, SearchType;
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart' show MatchesScreen;
 import 'package:vivahbharath_app/view/drawer/common_activity.dart' show ActStatus;
 import 'package:vivahbharath_app/view/drawer/manage_interset_screen.dart';
@@ -111,15 +113,19 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               children: [
                 Expanded(
-                  child: _PillButton(icon: 'gift', label: 'Launch offer', onTap: () => _push(context, const SubscriptionScreen())),
+                  // Current plan name; opens the membership usage popup.
+                  child: _PillButton(
+                    icon: 'gift',
+                    label: d.subscription.planName.trim().isNotEmpty ? d.subscription.planName.trim() : 'Launch offer',
+                    onTap: () => showMembershipDialog(
+                      context,
+                      planName: d.subscription.planName.trim().isNotEmpty ? d.subscription.planName.trim() : 'Launch offer',
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _PillButton(
-                    icon: 'crown',
-                    label: d.subscription.isPremium && d.subscription.planName.isNotEmpty ? d.subscription.planName : 'Upgrade',
-                    onTap: () => _push(context, const SubscriptionScreen()),
-                  ),
+                  child: _PillButton(icon: 'crown', label: 'Upgrade', onTap: () => _push(context, const SubscriptionScreen())),
                 ),
               ],
             ),
@@ -861,34 +867,62 @@ class _SearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = _isNarrow(context);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _goToTab(context, DashboardTab.search),
+    void openSearch(SearchType type) {
+      SearchScreen.requestedType.value = type;
+      DashboardShell.of(context)?.goTo(DashboardTab.search, reset: true);
+    }
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 56),
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(28),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: EdgeInsets.symmetric(horizontal: narrow ? 14 : 18, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: AppColors.blueTintBorder),
-          ),
+        border: Border.all(color: AppColors.blueTintBorder),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(28),
+        clipBehavior: Clip.antiAlias,
+        child: IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const AppIcon('search', size: 22, color: AppColors.navy),
-              const SizedBox(width: 10),
               Expanded(
-                child: Text('Search', maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(17, FontWeight.w700, AppColors.navyDark)),
+                child: InkWell(
+                  onTap: () => _goToTab(context, DashboardTab.search),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(narrow ? 14 : 18, 10, narrow ? 8 : 12, 10),
+                    child: Row(
+                      children: [
+                        const AppIcon('search', size: 22, color: AppColors.navy),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text('Search', maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(17, FontWeight.w700, AppColors.navyDark)),
+                        ),
+                        const AppIcon('chevron_down', size: 20, color: AppColors.navy),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              const AppIcon('chevron_down', size: 20, color: AppColors.navy),
-              SizedBox(width: narrow ? 8 : 12),
-              Container(width: 1, height: 28, color: AppColors.blueTintBorder),
-              SizedBox(width: narrow ? 10 : 14),
-              const AppIcon('profile_id', size: 20, color: AppColors.hint),
-              const SizedBox(width: 8),
+              Center(child: Container(width: 1, height: 28, color: AppColors.blueTintBorder)),
               Flexible(
-                child: Text('Profile ID search', maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(15, FontWeight.w400, AppColors.hint)),
+                child: InkWell(
+                  onTap: () => openSearch(SearchType.profileId),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(narrow ? 10 : 14, 10, narrow ? 14 : 18, 10),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const AppIcon('profile_id', size: 20, color: AppColors.hint),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text('Profile ID search', maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(15, FontWeight.w400, AppColors.hint)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ),

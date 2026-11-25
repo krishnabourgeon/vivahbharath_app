@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:vivahbharath_app/model/view_request.dart';
+import 'package:vivahbharath_app/provider/home_provider.dart';
 import 'package:vivahbharath_app/provider/matches_provider.dart';
 import 'package:vivahbharath_app/provider/search_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
@@ -85,7 +86,9 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       _total = null;
     });
     try {
-      final r = await _api.run(_c, page: 1);
+      final r = _c.type == SearchType.profileId
+          ? await _searchProfileId()
+          : await _api.run(_c, page: 1);
       if (!mounted || req != _request) return;
       setState(() {
         _profiles.addAll(r.profiles);
@@ -103,6 +106,18 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       if (mounted && req == _request) setState(() => _loading = false);
     }
     if (mounted && req == _request) _fillTab();
+  }
+
+  /// Profile ID search via [HomeProvider.profileidSearch]; every match comes
+  /// back in one page.
+  Future<SearchPageResult> _searchProfileId() async {
+    final home = context.read<HomeProvider>();
+    final list = await home.profileidSearch(_c.values['profileId'] ?? '');
+    if (list == null) {
+      throw SearchException(
+          home.profileIdSearchError ?? 'Could not load search results. Please try again');
+    }
+    return SearchPageResult(list, total: list.length, lastPage: 1);
   }
 
   Future<void> _loadMore() async {

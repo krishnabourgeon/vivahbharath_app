@@ -329,6 +329,11 @@ class SearchScreen extends StatefulWidget {
   final SearchType initialType;
   //final bool showBottomNav;
 
+  /// Set from other tabs to switch the (kept-alive) Search tab to a mode,
+  /// e.g. the home screen's "Profile ID search" box sets
+  /// [SearchType.profileId] before calling `goTo(DashboardTab.search)`.
+  static final requestedType = ValueNotifier<SearchType?>(null);
+
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
@@ -348,6 +353,12 @@ class _SearchScreenState extends State<SearchScreen> {
   void initState() {
     super.initState();
     _opts.addListener(_onOptions);
+    final requested = SearchScreen.requestedType.value;
+    if (requested != null) {
+      _type = requested;
+      SearchScreen.requestedType.value = null;
+    }
+    SearchScreen.requestedType.addListener(_onRequestedType);
     // After the first frame: the provider notifies listeners as soon as a
     // fetch starts, which must not happen while the tree is building.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -358,6 +369,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void dispose() {
     _opts.removeListener(_onOptions);
+    SearchScreen.requestedType.removeListener(_onRequestedType);
     _idCtrl.dispose();
     _kwCtrl.dispose();
     super.dispose();
@@ -365,6 +377,13 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _onOptions() {
     if (mounted) setState(() {});
+  }
+
+  void _onRequestedType() {
+    final t = SearchScreen.requestedType.value;
+    if (t == null) return;
+    SearchScreen.requestedType.value = null;
+    if (mounted && t != _type) setState(() => _type = t);
   }
 
   Future<void> _loadOptions({bool force = false}) async {
@@ -648,7 +667,7 @@ class _SearchScreenState extends State<SearchScreen> {
               _selects([_basic('marital'), _basic('disability')]),
               const FieldLabel(
                   'Are you preferring persons who have undergone major surgery or organ transplantation?'),
-              _RadioRow(
+              RadioRow(
                 options: const ['Yes', 'No'],
                 value: _c.values['surgery'],
                 onChanged: (v) => _set('surgery', v),
@@ -1485,8 +1504,9 @@ class _EmptyNote extends StatelessWidget {
 
 
 /// Single-choice radio options in a row (e.g. Yes / No).
-class _RadioRow extends StatelessWidget {
-  const _RadioRow({
+class RadioRow extends StatelessWidget {
+  const RadioRow({
+    super.key,
     required this.options,
     required this.value,
     required this.onChanged,

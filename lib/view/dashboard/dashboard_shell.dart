@@ -62,7 +62,10 @@ class DashboardShellState extends State<DashboardShell> {
 
   int get currentIndex => _index;
 
-  void goTo(int index) {
+  /// Switches to tab [index]. With [reset], pages pushed inside that tab
+  /// (e.g. search results) are closed so its first screen shows.
+  void goTo(int index, {bool reset = false}) {
+    if (reset) _navKeys[index].currentState?.popUntil((r) => r.isFirst);
     if (index == _index) {
       // Tapping the current tab again returns to that tab's first screen.
       _navKeys[index].currentState?.popUntil((r) => r.isFirst);

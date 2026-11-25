@@ -11,6 +11,20 @@ List<MatchProfile> _profiles(dynamic v) => v is List
     ? [for (final x in v) if (x is Map<String, dynamic>) MatchProfile.fromJson(x)]
     : <MatchProfile>[];
 
+// Lenient readers: the `home` API sends null for some fields (e.g. plan_name
+// for free users), so never cast raw JSON straight into non-null fields.
+Map<String, dynamic> _map(dynamic v) =>
+    v is Map<String, dynamic> ? v : <String, dynamic>{};
+
+String _str(dynamic v, [String fallback = '']) =>
+    v == null ? fallback : v.toString();
+
+int _int(dynamic v) =>
+    v is int ? v : (v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0);
+
+bool _bool(dynamic v) =>
+    v is bool ? v : (v is num ? v != 0 : '$v'.toLowerCase() == 'true');
+
 class DashboardModel {
   String greeting;
   Profile profile;
@@ -46,16 +60,18 @@ class DashboardModel {
 
   factory DashboardModel.fromJson(Map<String, dynamic> json) =>
       DashboardModel(
-        greeting: json["greeting"],
-        profile: Profile.fromJson(json["profile"]),
+        greeting: _str(json["greeting"]),
+        profile: Profile.fromJson(_map(json["profile"])),
         profileCompletion:
-            ProfileCompletion.fromJson(json["profile_completion"]),
-        stats: Stats.fromJson(json["stats"]),
-        activityCounts: ActivityCounts.fromJson(json["activity_counts"]),
-        notifications: Messages.fromJson(json["notifications"]),
-        messages: Messages.fromJson(json["messages"]),
-        subscription: Subscription.fromJson(json["subscription"]),
-        recommendations: Recommendations.fromJson(json["recommendations"]),
+            ProfileCompletion.fromJson(_map(json["profile_completion"])),
+        stats: Stats.fromJson(_map(json["stats"])),
+        activityCounts:
+            ActivityCounts.fromJson(_map(json["activity_counts"])),
+        notifications: Messages.fromJson(_map(json["notifications"])),
+        messages: Messages.fromJson(_map(json["messages"])),
+        subscription: Subscription.fromJson(_map(json["subscription"])),
+        recommendations:
+            Recommendations.fromJson(_map(json["recommendations"])),
         dailyMatches: _profiles(json["daily_matches"]),
         newMatches: _profiles(json["new_matches"]),
         premiumMatches: _profiles(json["premium_matches"]),
@@ -91,16 +107,16 @@ class ActivityCounts {
 
   factory ActivityCounts.fromJson(Map<String, dynamic> json) =>
       ActivityCounts(
-        whoViewedMe: json["who_viewed_me"],
-        shortlistedMe: json["shortlisted_me"],
-        myInterestAccepted: json["my_interest_accepted"],
-        myRequestApproved: json["my_request_approved"],
-        viewedByMe: json["viewed_by_me"],
-        shortlistedByMe: json["shortlisted_by_me"],
-        interestYouReceived: json["interest_you_received"],
-        requestYouReceived: json["request_you_received"],
-        interestSent: json["interest_sent"],
-        requestSent: json["request_sent"],
+        whoViewedMe: _int(json["who_viewed_me"]),
+        shortlistedMe: _int(json["shortlisted_me"]),
+        myInterestAccepted: _int(json["my_interest_accepted"]),
+        myRequestApproved: _int(json["my_request_approved"]),
+        viewedByMe: _int(json["viewed_by_me"]),
+        shortlistedByMe: _int(json["shortlisted_by_me"]),
+        interestYouReceived: _int(json["interest_you_received"]),
+        requestYouReceived: _int(json["request_you_received"]),
+        interestSent: _int(json["interest_sent"]),
+        requestSent: _int(json["request_sent"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -271,7 +287,7 @@ class Messages {
   Messages({required this.unreadCount});
 
   factory Messages.fromJson(Map<String, dynamic> json) =>
-      Messages(unreadCount: json["unread_count"]);
+      Messages(unreadCount: _int(json["unread_count"]));
 
   Map<String, dynamic> toJson() => {
         "unread_count": unreadCount,
@@ -295,17 +311,20 @@ class Profile {
     required this.isPremium,
   });
 
-  factory Profile.fromJson(Map<String, dynamic> json) => Profile(
-        id: json["id"],
-        name: json["name"],
-        initial: json["initial"],
-        profileId: json["profile_id"],
-        // Empty string from the API means "no photo".
-        imageUrl: (json["image_url"] as String?)?.trim().isEmpty ?? true
-            ? null
-            : json["image_url"],
-        isPremium: json["is_premium"],
-      );
+  factory Profile.fromJson(Map<String, dynamic> json) {
+    final name = _str(json["name"]);
+    final image = _str(json["image_url"]).trim();
+    return Profile(
+      id: _int(json["id"]),
+      name: name,
+      initial: _str(
+          json["initial"], name.isNotEmpty ? name[0].toUpperCase() : ''),
+      profileId: _str(json["profile_id"]),
+      // Empty string from the API means "no photo".
+      imageUrl: image.isEmpty ? null : image,
+      isPremium: _bool(json["is_premium"]),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         "id": id,
@@ -328,9 +347,11 @@ class ProfileCompletion {
 
   factory ProfileCompletion.fromJson(Map<String, dynamic> json) =>
       ProfileCompletion(
-        percentage: json["percentage"],
-        incompleteSections: List<String>.from(
-            json["incomplete_sections"].map((x) => x)),
+        percentage: _int(json["percentage"]),
+        incompleteSections: [
+          for (final x in (json["incomplete_sections"] as List? ?? const []))
+            if (x != null) x.toString(),
+        ],
       );
 
   Map<String, dynamic> toJson() => {
@@ -355,9 +376,9 @@ class Recommendations {
 
   factory Recommendations.fromJson(Map<String, dynamic> json) =>
       Recommendations(
-        title: json["title"],
-        subtitle: json["subtitle"],
-        hasPartnerPreferences: json["has_partner_preferences"],
+        title: _str(json["title"]),
+        subtitle: _str(json["subtitle"]),
+        hasPartnerPreferences: _bool(json["has_partner_preferences"]),
         profiles: _profiles(json["profiles"]),
       );
 }
@@ -374,9 +395,9 @@ class Stats {
   });
 
   factory Stats.fromJson(Map<String, dynamic> json) => Stats(
-        interestReceived: json["interest_received"],
-        interestAccepted: json["interest_accepted"],
-        contactsViewed: json["contacts_viewed"],
+        interestReceived: _int(json["interest_received"]),
+        interestAccepted: _int(json["interest_accepted"]),
+        contactsViewed: _int(json["contacts_viewed"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -396,8 +417,8 @@ class Subscription {
   });
 
   factory Subscription.fromJson(Map<String, dynamic> json) => Subscription(
-        isPremium: json["is_premium"],
-        planName: json["plan_name"],
+        isPremium: _bool(json["is_premium"]),
+        planName: _str(json["plan_name"]),
       );
 
   Map<String, dynamic> toJson() => {
