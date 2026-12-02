@@ -1,8 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
 
+
+/// Where the forgot-password verification code is sent.
+enum OtpChannel { mobile, email }
+
+/// Sample contact details — replace with the logged-in user's data from your API.
+const kSampleAccountPhone = '+91 98765 40416';
+const kSampleAccountEmail = 'ahvivah.user@gmail.com';
 
 /// Manage Account: Change Password / Delete Account.
 class ManageAccountScreen extends StatefulWidget {
@@ -10,11 +20,31 @@ class ManageAccountScreen extends StatefulWidget {
     super.key,
     this.initialTab = 0,
     this.showBottomNav = true,
+    this.phone = kSampleAccountPhone,
+    this.email = kSampleAccountEmail,
     this.onPasswordChanged,
     this.onDeleteAccount,
     this.onHideProfile,
     this.onForgotPassword,
+    this.onSendOtp,
+    this.onVerifyOtp,
+    this.onResetPassword,
   });
+
+  /// Account mobile number / email. Shown masked in the forgot-password flow.
+  /// Pass null to hide that option.
+  final String? phone;
+  final String? email;
+
+  /// Send a 4-digit code to [channel]. TODO: call your API. Throw to show an error.
+  final Future<void> Function(OtpChannel channel)? onSendOtp;
+
+  /// Check the code. Return false (or throw) if it is wrong. TODO: call your API.
+  final Future<bool> Function(OtpChannel channel, String code)? onVerifyOtp;
+
+  /// Set the new password after OTP verification. TODO: call your API.
+  final Future<void> Function(OtpChannel channel, String code, String next)?
+      onResetPassword;
 
   /// 0 = Change Password, 1 = Delete Account.
   final int initialTab;
@@ -26,6 +56,8 @@ class ManageAccountScreen extends StatefulWidget {
   /// Called with (password, reason). TODO: call your API, then log out.
   final Future<void> Function(String password, String? reason)? onDeleteAccount;
   final VoidCallback? onHideProfile;
+
+  /// Optional: notified when the user opens the forgot-password flow.
   final VoidCallback? onForgotPassword;
 
   @override
@@ -90,8 +122,13 @@ class _ManageAccountScreenState extends State<ManageAccountScreen> {
               Expanded(
                 child: _tab == 0
                     ? _ChangePassword(
+                        phone: widget.phone,
+                        email: widget.email,
                         onSubmit: widget.onPasswordChanged,
                         onForgot: widget.onForgotPassword,
+                        onSendOtp: widget.onSendOtp,
+                        onVerifyOtp: widget.onVerifyOtp,
+                        onReset: widget.onResetPassword,
                       )
                     : _DeleteAccount(
                         onDelete: widget.onDeleteAccount,
@@ -141,20 +178,49 @@ class _TabButton extends StatelessWidget {
 //  Change password
 // ─────────────────────────────────────────────────────────────────────────────
 class _ChangePassword extends StatefulWidget {
-  const _ChangePassword({this.onSubmit, this.onForgot});
+  const _ChangePassword({
+    this.phone,
+    this.email,
+    this.onSubmit,
+    this.onForgot,
+    this.onSendOtp,
+    this.onVerifyOtp,
+    this.onReset,
+  });
+  final String? phone;
+  final String? email;
   final Future<void> Function(String current, String next)? onSubmit;
   final VoidCallback? onForgot;
+  final Future<void> Function(OtpChannel channel)? onSendOtp;
+  final Future<bool> Function(OtpChannel channel, String code)? onVerifyOtp;
+  final Future<void> Function(OtpChannel channel, String code, String next)?
+      onReset;
 
   @override
   State<_ChangePassword> createState() => _ChangePasswordState();
 }
 
+/// password = normal "current password" mode; the rest are the forgot flow.
+enum _Step { password, choose, code, verified }
+
 class _ChangePasswordState extends State<_ChangePassword> {
+  static const _resendSeconds = 60;
+
   final _current = TextEditingController();
   final _next = TextEditingController();
   final _confirm = TextEditingController();
+  final _otp = TextEditingController();
   bool _busy = false;
   bool _tried = false;
+
+  _Step _step = _Step.password;
+  late OtpChannel _channel =
+      widget.phone != null ? OtpChannel.mobile : OtpChannel.email;
+  bool _sending = false;
+  bool _verifying = false;
+  String? _otpError;
+  int _secondsLeft = 0;
+  Timer? _timer;
 
   @override
   void initState() {
@@ -162,14 +228,97 @@ class _ChangePasswordState extends State<_ChangePassword> {
     for (final c in [_current, _next, _confirm]) {
       c.addListener(() => setState(() {}));
     }
+    _otp.addListener(() => setState(() => _otpError = null));
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _current.dispose();
     _next.dispose();
     _confirm.dispose();
+    _otp.dispose();
     super.dispose();
+  }
+
+  // ── Forgot-password / OTP flow ──
+  String get _destination => _channel == OtpChannel.mobile
+      ? _maskPhone(widget.phone ?? '')
+      : _maskEmail(widget.email ?? '');
+
+  void _openForgot() {
+    widget.onForgot?.call();
+    setState(() {
+      _step = _Step.choose;
+      _current.clear();
+      _tried = false;
+    });
+  }
+
+  void _cancelForgot() {
+    _timer?.cancel();
+    _otp.clear();
+    setState(() {
+      _step = _Step.password;
+      _otpError = null;
+      _secondsLeft = 0;
+    });
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    setState(() => _secondsLeft = _resendSeconds);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _secondsLeft--);
+      if (_secondsLeft <= 0) t.cancel();
+    });
+  }
+
+  Future<void> _sendCode() async {
+    if (_sending) return;
+    setState(() {
+      _sending = true;
+      _otpError = null;
+    });
+    try {
+      await widget.onSendOtp?.call(_channel);
+      if (!mounted) return;
+      _otp.clear();
+      setState(() => _step = _Step.code);
+      _startTimer();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.coral,
+        content: Text("Couldn't send the code. Please try again."),
+      ));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _verifyCode() async {
+    if (_otp.text.length != 4 || _verifying) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _verifying = true);
+    bool ok;
+    try {
+      ok = await widget.onVerifyOtp?.call(_channel, _otp.text) ?? true;
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _verifying = false;
+      if (ok) {
+        _timer?.cancel();
+        _step = _Step.verified;
+      } else {
+        _otpError = 'That code is incorrect. Please try again.';
+      }
+    });
   }
 
   String get _n => _next.text;
@@ -179,19 +328,35 @@ class _ChangePasswordState extends State<_ChangePassword> {
   bool get _special => RegExp(r'[^A-Za-z0-9]').hasMatch(_n);
   bool get _strong => _len && _upper && _num && _special;
   bool get _matches => _confirm.text.isNotEmpty && _confirm.text == _n;
-  bool get _valid => _current.text.isNotEmpty && _strong && _matches;
+  bool get _identityOk => _step == _Step.verified ||
+      (_step == _Step.password && _current.text.isNotEmpty);
+  bool get _valid => _identityOk && _strong && _matches;
 
   Future<void> _submit() async {
     setState(() => _tried = true);
+    if (_step == _Step.choose || _step == _Step.code) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.navy,
+        content: Text('Verify the code first to set a new password'),
+      ));
+      return;
+    }
     if (!_valid) return;
     setState(() => _busy = true);
     try {
-      await widget.onSubmit?.call(_current.text, _n);
+      if (_step == _Step.verified) {
+        await widget.onReset?.call(_channel, _otp.text, _n);
+      } else {
+        await widget.onSubmit?.call(_current.text, _n);
+      }
       if (!mounted) return;
       _current.clear();
       _next.clear();
       _confirm.clear();
+      _otp.clear();
       _tried = false;
+      _step = _Step.password;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.navy,
@@ -199,6 +364,215 @@ class _ChangePasswordState extends State<_ChangePassword> {
       ));
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _identitySection() {
+    switch (_step) {
+      case _Step.password:
+        return Column(
+          key: const ValueKey('password'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PasswordField(
+              label: 'Current Password',
+              controller: _current,
+              error: _tried && _current.text.isEmpty
+                  ? 'Enter your current password'
+                  : null,
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _openForgot,
+                style: TextButton.styleFrom(foregroundColor: AppColors.link),
+                child: const Text('Forgot current password?',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ],
+        );
+
+      case _Step.choose:
+        return Column(
+          key: const ValueKey('choose'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Verify it’s you',
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy)),
+            const SizedBox(height: 4),
+            const Text('Choose where we should send your 4-digit code.',
+                style: TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
+            const SizedBox(height: 14),
+            if (widget.phone != null) ...[
+              _ChannelTile(
+                icon: Icons.smartphone_rounded,
+                iconName: 'phone',
+                label: 'Mobile',
+                value: _maskPhone(widget.phone!),
+                selected: _channel == OtpChannel.mobile,
+                onTap: () => setState(() => _channel = OtpChannel.mobile),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (widget.email != null) ...[
+              _ChannelTile(
+                icon: Icons.mail_outline_rounded,
+                iconName: 'mail',
+                label: 'Email',
+                value: _maskEmail(widget.email!),
+                selected: _channel == OtpChannel.email,
+                onTap: () => setState(() => _channel = OtpChannel.email),
+              ),
+              const SizedBox(height: 10),
+            ],
+            const SizedBox(height: 6),
+            PillButton(
+              label: _sending ? 'Sending…' : 'Send code',
+              icon: matchIcon(Icons.send_rounded, 'send',
+                  size: 17, color: Colors.white),
+              foreground: Colors.white,
+              gradient: kTealGradient,
+              onTap: _sending ? null : _sendCode,
+            ),
+            _BackLink(onTap: _cancelForgot),
+            const SizedBox(height: 8),
+          ],
+        );
+
+      case _Step.code:
+        final complete = _otp.text.length == 4;
+        return Column(
+          key: const ValueKey('code'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Enter verification code',
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy)),
+            const SizedBox(height: 4),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text('We sent a 4-digit code to ',
+                    style:
+                        TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
+                Text(_destination,
+                    style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy)),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: () {
+                    _timer?.cancel();
+                    setState(() => _step = _Step.choose);
+                  },
+                  child: const Text('Change',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.tealMid,
+                        decoration: TextDecoration.underline,
+                        decorationColor: AppColors.tealMid,
+                      )),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _OtpBoxes(
+              controller: _otp,
+              hasError: _otpError != null,
+              onCompleted: _verifyCode,
+            ),
+            if (_otpError != null) ...[
+              const SizedBox(height: 8),
+              Text(_otpError!,
+                  style: const TextStyle(fontSize: 12, color: AppColors.coral)),
+            ],
+            const SizedBox(height: 14),
+            Opacity(
+              opacity: complete ? 1 : 0.5,
+              child: PillButton(
+                label: _verifying ? 'Verifying…' : 'Verify code',
+                icon: matchIcon(Icons.verified_user_outlined, 'shield',
+                    size: 17, color: Colors.white),
+                foreground: Colors.white,
+                gradient: kTealGradient,
+                onTap: complete && !_verifying ? _verifyCode : null,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Center(
+              child: _secondsLeft > 0
+                  ? Text(
+                      'Resend code in 0:${_secondsLeft.toString().padLeft(2, '0')}',
+                      style: const TextStyle(
+                          fontSize: 12.5, color: AppColors.textMuted),
+                    )
+                  : TextButton(
+                      onPressed: _sending ? null : _sendCode,
+                      style: TextButton.styleFrom(
+                          foregroundColor: AppColors.tealMid),
+                      child: Text(_sending ? 'Sending…' : 'Resend code',
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w700)),
+                    ),
+            ),
+            _BackLink(onTap: () {
+              _timer?.cancel();
+              setState(() => _step = _Step.choose);
+            }),
+            const SizedBox(height: 8),
+          ],
+        );
+
+      case _Step.verified:
+        return Padding(
+          key: const ValueKey('verified'),
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.verified.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                  color: AppColors.verified.withValues(alpha: 0.3)),
+            ),
+            child: Row(
+              children: [
+                matchIcon(Icons.verified_rounded, 'verified',
+                    size: 22, color: AppColors.verified),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Identity verified',
+                          style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.verified)),
+                      Text('Code confirmed via $_destination. Set your new password below.',
+                          style: const TextStyle(
+                              fontSize: 12, color: AppColors.textMuted)),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _cancelForgot,
+                  style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textMuted),
+                  child: const Text('Cancel', style: TextStyle(fontSize: 12.5)),
+                ),
+              ],
+            ),
+          ),
+        );
     }
   }
 
@@ -223,21 +597,11 @@ class _ChangePasswordState extends State<_ChangePassword> {
               style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
             ),
             const SizedBox(height: 16),
-            PasswordField(
-              label: 'Current Password',
-              controller: _current,
-              error: _tried && _current.text.isEmpty
-                  ? 'Enter your current password'
-                  : null,
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: widget.onForgot ?? () {/* TODO */},
-                style: TextButton.styleFrom(foregroundColor: AppColors.link),
-                child: const Text('Forgot current password?',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-              ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: _identitySection(),
             ),
             PasswordField(label: 'New Password', controller: _next),
             const SizedBox(height: 10),
@@ -284,6 +648,269 @@ class _ChangePasswordState extends State<_ChangePassword> {
           ],
         ),
       ],
+    );
+  }
+}
+
+// ── Forgot-password helpers ──
+
+String _maskPhone(String phone) {
+  final digits = phone.replaceAll(RegExp(r'\D'), '');
+  final tail =
+      digits.length >= 4 ? digits.substring(digits.length - 4) : digits;
+  return '••••••$tail';
+}
+
+String _maskEmail(String email) {
+  final at = email.indexOf('@');
+  if (at <= 0) return email;
+  final name = email.substring(0, at);
+  final head = name.length > 2 ? name.substring(0, 2) : name.substring(0, 1);
+  return '$head••••••••${email.substring(at)}';
+}
+
+/// Selectable "Mobile" / "Email" destination card.
+class _ChannelTile extends StatelessWidget {
+  const _ChannelTile({
+    required this.icon,
+    required this.iconName,
+    required this.label,
+    required this.value,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String iconName;
+  final String label;
+  final String value;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: '$label $value',
+      child: Material(
+        color: selected
+            ? AppColors.tealMid.withValues(alpha: 0.07)
+            : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: selected ? AppColors.tealMid : AppColors.fieldBorder,
+            width: selected ? 1.4 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: selected ? kTealGradient : null,
+                    color: selected ? null : AppColors.blueTint,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: matchIcon(icon, iconName,
+                      size: 20,
+                      color: selected ? Colors.white : AppColors.tealMid),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label,
+                          style: const TextStyle(
+                              fontSize: 12, color: AppColors.textMuted)),
+                      const SizedBox(height: 2),
+                      Text(value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.navy)),
+                    ],
+                  ),
+                ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected ? AppColors.tealMid : Colors.white,
+                    border: Border.all(
+                      color: selected ? AppColors.tealMid : AppColors.hint,
+                      width: 1.4,
+                    ),
+                  ),
+                  child: selected
+                      ? const Icon(Icons.check_rounded,
+                          size: 14, color: Colors.white)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Four code boxes backed by one hidden text field, so paste, SMS autofill
+/// and backspace all work naturally.
+class _OtpBoxes extends StatefulWidget {
+  const _OtpBoxes({
+    required this.controller,
+    required this.onCompleted,
+    this.hasError = false,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback onCompleted;
+  final bool hasError;
+
+  @override
+  State<_OtpBoxes> createState() => _OtpBoxesState();
+}
+
+class _OtpBoxesState extends State<_OtpBoxes> {
+  static const _length = 4;
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = widget.controller.text;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _focus.requestFocus(),
+      child: Stack(
+        children: [
+          Row(
+            children: [
+              for (var i = 0; i < _length; i++) ...[
+                if (i > 0) const SizedBox(width: 10),
+                _box(i, text),
+              ],
+              const Spacer(),
+            ],
+          ),
+          // Invisible input that receives the keyboard.
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0,
+              child: TextField(
+                controller: widget.controller,
+                focusNode: _focus,
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                maxLength: _length,
+                showCursor: false,
+                enableInteractiveSelection: false,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  counterText: '',
+                  border: InputBorder.none,
+                ),
+                onChanged: (v) {
+                  if (v.length == _length) widget.onCompleted();
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _box(int i, String text) {
+    final filled = i < text.length;
+    final active = _focus.hasFocus &&
+        (i == text.length || (text.length == _length && i == _length - 1));
+    final borderColor = widget.hasError
+        ? AppColors.coral
+        : active
+            ? AppColors.tealMid
+            : filled
+                ? AppColors.tealMid.withValues(alpha: 0.5)
+                : AppColors.fieldBorder;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      width: 54,
+      height: 56,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor, width: active ? 1.6 : 1),
+        boxShadow: active
+            ? [
+                BoxShadow(
+                  color: AppColors.tealMid.withValues(alpha: 0.15),
+                  blurRadius: 0,
+                  spreadRadius: 3,
+                ),
+              ]
+            : null,
+      ),
+      child: filled
+          ? Text(text[i],
+              style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navy))
+          : active
+              ? Container(width: 2, height: 22, color: AppColors.tealMid)
+              : null,
+    );
+  }
+}
+
+class _BackLink extends StatelessWidget {
+  const _BackLink({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.tealMid,
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        ),
+        icon: const Icon(Icons.arrow_back_rounded, size: 16),
+        label: const Text('Back',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+      ),
     );
   }
 }

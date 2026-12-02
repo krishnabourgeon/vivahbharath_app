@@ -32,6 +32,8 @@ import 'package:vivahbharath_app/model/dont_show_matches_model.dart';
 import 'package:vivahbharath_app/model/dont_show_model.dart';
 import 'package:vivahbharath_app/model/education_matches_model.dart';
 import 'package:vivahbharath_app/model/education_model.dart';
+import 'package:vivahbharath_app/model/email_send_code_model.dart';
+import 'package:vivahbharath_app/model/email_verify_code_model.dart';
 import 'package:vivahbharath_app/model/error_response_model.dart';
 import 'package:vivahbharath_app/model/family_matches_model.dart';
 import 'package:vivahbharath_app/model/family_model.dart';
@@ -1945,10 +1947,97 @@ class ServiceConfig {
   }
   
 
+  /// Phone / email verification state (`GET verification-status`).
+  Future<Result> verificationStatus() async {
+    const fallback = 'Could not load your verification status. Please try again';
+    try {
+      final res = await BaseClient.get('verification-status');
+      if (res is! Result || res.isError) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final response = res.asValue!.value;
+      debugPrint('verification status response $response');
+      if (response is! Map || response['success'] == false) {
+        final message = response is Map ? response['message'] : null;
+        return Result.error(ErrorResponseModel(
+          errorMessage:
+              message is String && message.isNotEmpty ? message : fallback,
+        ));
+      }
+      return Result.value(VerificationStatusModel.fromJson(
+          Map<String, dynamic>.from(response)));
+    } on AppException catch (e) {
+      debugPrint('verification status error: ${e.message}');
+      return Result.error(ErrorResponseModel(
+        errorMessage: _extractErrorMessage(e.message, fallback: fallback),
+      ));
+    }
+  }
 
+  /// Sends a 6-digit code to [email] (`POST email/send-code`).
+  Future<Result> emailSendCode(String email) async {
+    const fallback = "Couldn't send the code. Please try again";
+    try {
+      final res = await BaseClient.post('email/send-code', body: {
+        'email': email,
+      });
+      if (res is! Result || res.isError) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final response = res.asValue!.value;
+      debugPrint('email send code response $response');
+      if (response is! Map) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final model =
+          EmailSendCodeModel.fromJson(Map<String, dynamic>.from(response));
+      if (model.success != true) {
+        return Result.error(ErrorResponseModel(
+          errorMessage:
+              (model.message ?? '').isNotEmpty ? model.message : fallback,
+        ));
+      }
+      return Result.value(model);
+    } on AppException catch (e) {
+      debugPrint('email send code error: ${e.message}');
+      return Result.error(ErrorResponseModel(
+        errorMessage: _extractErrorMessage(e.message, fallback: fallback),
+      ));
+    }
+  }
 
-
-
+  /// Checks the 6-digit [code] sent to [email] (`POST email/verify`).
+  Future<Result> emailVerifyCode(String email, String code) async {
+    const fallback = "That code isn't right. Check and try again.";
+    try {
+      final res = await BaseClient.post('email/verify', body: {
+        'email': email,
+        'code': code,
+      });
+      if (res is! Result || res.isError) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final response = res.asValue!.value;
+      debugPrint('email verify code response $response');
+      if (response is! Map) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final model =
+          EmailVerfiyCodeModel.fromJson(Map<String, dynamic>.from(response));
+      if (model.success != true || model.data?.isVerified == false) {
+        return Result.error(ErrorResponseModel(
+          errorMessage:
+              (model.message ?? '').isNotEmpty ? model.message : fallback,
+        ));
+      }
+      return Result.value(model);
+    } on AppException catch (e) {
+      debugPrint('email verify code error: ${e.message}');
+      return Result.error(ErrorResponseModel(
+        errorMessage: _extractErrorMessage(e.message, fallback: fallback),
+      ));
+    }
+  }
 
   /// Toggles "Don't show" for member [userid] (`POST profiles/{id}/dont-show`).
   /// The response's `data.is_hidden` is the member's state after the call.

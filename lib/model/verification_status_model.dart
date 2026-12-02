@@ -18,8 +18,8 @@ class VerificationStatusModel {
     });
 
     factory VerificationStatusModel.fromJson(Map<String, dynamic> json) => VerificationStatusModel(
-        success: json["success"],
-        data: Data.fromJson(json["data"]),
+        success: json["success"] == true,
+        data: Data.fromJson(Map<String, dynamic>.from(json["data"] ?? const {})),
     );
 
     Map<String, dynamic> toJson() => {
@@ -38,8 +38,8 @@ class Data {
     });
 
     factory Data.fromJson(Map<String, dynamic> json) => Data(
-        phone: Phone.fromJson(json["phone"]),
-        email: Email.fromJson(json["email"]),
+        phone: Phone.fromJson(Map<String, dynamic>.from(json["phone"] ?? const {})),
+        email: Email.fromJson(Map<String, dynamic>.from(json["email"] ?? const {})),
     );
 
     Map<String, dynamic> toJson() => {
@@ -60,9 +60,9 @@ class Email {
     });
 
     factory Email.fromJson(Map<String, dynamic> json) => Email(
-        email: json["email"],
-        isVerified: json["is_verified"],
-        message: json["message"],
+        email: json["email"]?.toString() ?? "",
+        isVerified: json["is_verified"] == true || json["is_verified"] == 1,
+        message: json["message"]?.toString() ?? "",
     );
 
     Map<String, dynamic> toJson() => {
@@ -84,9 +84,9 @@ class Phone {
     });
 
     factory Phone.fromJson(Map<String, dynamic> json) => Phone(
-        number: json["number"],
-        isVerified: json["is_verified"],
-        message: json["message"],
+        number: json["number"]?.toString() ?? "",
+        isVerified: json["is_verified"] == true || json["is_verified"] == 1,
+        message: json["message"]?.toString() ?? "",
     );
 
     Map<String, dynamic> toJson() => {

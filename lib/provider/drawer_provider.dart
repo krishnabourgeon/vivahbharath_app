@@ -4,16 +4,26 @@ import 'package:flutter/material.dart';
 import 'package:vivahbharath_app/function.dart';
 import 'package:vivahbharath_app/model/add_trust_badge_model.dart';
 import 'package:vivahbharath_app/model/delete_trust_badge_model.dart';
+import 'package:vivahbharath_app/model/email_send_code_model.dart';
+import 'package:vivahbharath_app/model/email_verify_code_model.dart';
 import 'package:vivahbharath_app/model/error_response_model.dart';
+import 'package:vivahbharath_app/model/verification_status_model.dart';
 import 'package:vivahbharath_app/model/view_trust_badge_model.dart';
 import 'package:vivahbharath_app/services/provider_helper_class.dart';
 
 class DrawerProvider extends ProviderHelperClass with ChangeNotifier {
   AddTrustBadgeModel? addTrustBadgeModel;
   String? addTrustBadgeError;
-
   ViewTrustBadgeModel? viewTrustBadgeModel;
   DeleteTrustBadgeModel? deleteTrustBadgeModel;
+  VerificationStatusModel? verificationStatusModel;
+  EmailVerfiyCodeModel? emailVerfiyCodeModel;
+  EmailSendCodeModel? emailSendCodeModel;
+  String? verificationStatusError;
+  String? emailSendCodeError;
+  String? emailVerifyCodeError;
+  String? viewTrustBadgeError;
+  String? deleteTrustBadgeError;
 
 
   Future<bool> addTrustBadge({
@@ -49,11 +59,7 @@ class DrawerProvider extends ProviderHelperClass with ChangeNotifier {
   }
 
 
-  String? viewTrustBadgeError;
-  String? deleteTrustBadgeError;
 
-  /// Loads all trust badges into [viewTrustBadgeModel].
-  /// On failure [viewTrustBadgeError] holds a message to show the user.
   Future<bool> viewTrustBadge() async {
     viewTrustBadgeError = null;
     updateLoadState(LoaderState.loading);
@@ -83,9 +89,7 @@ class DrawerProvider extends ProviderHelperClass with ChangeNotifier {
     }
   }
 
-  /// Deletes the document of trust badge [badgeType]
-  /// (`identity`, `qualification` or `professional`).
-  /// On failure [deleteTrustBadgeError] holds a message to show the user.
+
   Future<bool> deleteTrustBadge(String badgeType) async {
     deleteTrustBadgeError = null;
     updateLoadState(LoaderState.loading);
@@ -111,6 +115,93 @@ class DrawerProvider extends ProviderHelperClass with ChangeNotifier {
       deleteTrustBadgeError =
           'Could not delete the document. Please try again';
       updateLoadState(LoaderState.error);
+      return false;
+    }
+  }
+
+
+
+  Future<bool> verificationStatus() async {
+    verificationStatusError = null;
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if (!network) {
+      verificationStatusError = 'No internet connection';
+      updateLoadState(LoaderState.networkErr);
+      return false;
+    }
+    try {
+      final res = await serviceConfig.verificationStatus();
+      final result = res.asValue?.value ?? res.asError?.error;
+      if (result is VerificationStatusModel) {
+        verificationStatusModel = result;
+      } else if (result is ErrorResponseModel) {
+        verificationStatusError = result.errorMessage ??
+            'Could not load your verification status. Please try again';
+      }
+      updateLoadState(res.isValue ? LoaderState.loaded : LoaderState.error);
+      return res.isValue;
+    } catch (e) {
+      debugPrint('exception in verification status request: $e');
+      verificationStatusError =
+          'Could not load your verification status. Please try again';
+      updateLoadState(LoaderState.error);
+      return false;
+    }
+  }
+
+
+  Future<bool> emailSendCode(String email) async {
+    emailSendCodeError = null;
+    final network = await CommonFunctions.checkInternetConnection();
+    if (!network) {
+      emailSendCodeError = 'No internet connection';
+      notifyListeners();
+      return false;
+    }
+    try {
+      final res = await serviceConfig.emailSendCode(email);
+      final result = res.asValue?.value ?? res.asError?.error;
+      if (result is EmailSendCodeModel) {
+        emailSendCodeModel = result;
+      } else if (result is ErrorResponseModel) {
+        emailSendCodeError =
+            result.errorMessage ?? "Couldn't send the code. Please try again";
+      }
+      notifyListeners();
+      return res.isValue;
+    } catch (e) {
+      debugPrint('exception in email send code : $e');
+      emailSendCodeError = "Couldn't send the code. Please try again";
+      notifyListeners();
+      return false;
+    }
+  }
+
+
+  Future<bool> emailVerifyCode(String email, String code) async {
+    emailVerifyCodeError = null;
+    final network = await CommonFunctions.checkInternetConnection();
+    if (!network) {
+      emailVerifyCodeError = 'No internet connection';
+      notifyListeners();
+      return false;
+    }
+    try {
+      final res = await serviceConfig.emailVerifyCode(email, code);
+      final result = res.asValue?.value ?? res.asError?.error;
+      if (result is EmailVerfiyCodeModel) {
+        emailVerfiyCodeModel = result;
+      } else if (result is ErrorResponseModel) {
+        emailVerifyCodeError = result.errorMessage ??
+            "That code isn't right. Check and try again.";
+      }
+      notifyListeners();
+      return res.isValue;
+    } catch (e) {
+      debugPrint('exception in email verify code : $e');
+      emailVerifyCodeError = "That code isn't right. Check and try again.";
+      notifyListeners();
       return false;
     }
   }
