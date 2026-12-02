@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:async/async.dart';
+import 'package:vivahbharath_app/model/add_trust_badge_model.dart';
 import 'package:vivahbharath_app/model/advanced_search_body.dart';
 import 'package:vivahbharath_app/model/advanced_serach_model.dart';
 import 'package:vivahbharath_app/model/all_matches_model.dart';
@@ -21,6 +22,7 @@ import 'package:vivahbharath_app/model/countries_model.dart';
 import 'package:vivahbharath_app/model/created_for_model.dart';
 import 'package:vivahbharath_app/model/curriencies_model.dart';
 import 'package:vivahbharath_app/model/dashboard_model.dart';
+import 'package:vivahbharath_app/model/delete_trust_badge_model.dart';
 import 'package:vivahbharath_app/model/delete_withdraw_model.dart';
 import 'package:vivahbharath_app/model/delete_withdraw_request_model.dart';
 import 'package:vivahbharath_app/model/deleteforme_request_model.dart';
@@ -82,6 +84,8 @@ import 'package:vivahbharath_app/model/stars_model.dart';
 import 'package:vivahbharath_app/model/states_model.dart';
 import 'package:vivahbharath_app/model/subcaste_model.dart';
 import 'package:vivahbharath_app/model/value_slab_model.dart';
+import 'package:vivahbharath_app/model/verification_status_model.dart';
+import 'package:vivahbharath_app/model/view_trust_badge_model.dart';
 import 'package:vivahbharath_app/model/viewed_by_me_model.dart';
 import 'package:vivahbharath_app/model/viewed_me_model.dart';
 import 'package:vivahbharath_app/model/withdraw_model.dart';
@@ -1835,6 +1839,111 @@ class ServiceConfig {
       return Result.value(deleteWithdrawModel);
     }
   }
+
+
+
+
+
+  Future<Result> addTrustBadge({
+    required String badgetype,
+    required File document,
+  }) async {
+    const fallback = 'Could not upload the document. Please try again';
+    try {
+      final res = await BaseClient.postMultipart(
+        'trust-badges',
+        fields: {'badge_type': badgetype},
+        files: {'document': document},
+      );
+      if (res is! Result || res.isError) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final response = res.asValue!.value;
+      debugPrint('trust badge upload response $response');
+      if (response is! Map) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final model =
+          AddTrustBadgeModel.fromJson(Map<String, dynamic>.from(response));
+      // 401/403 come back as values: treat `success: false` as an error.
+      if (!model.success) {
+        return Result.error(ErrorResponseModel(
+          errorMessage: model.message.isNotEmpty ? model.message : fallback,
+        ));
+      }
+      return Result.value(model);
+    } on AppException catch (e) {
+      debugPrint('trust badge upload error: ${e.message}');
+      return Result.error(ErrorResponseModel(
+        errorMessage: _extractErrorMessage(e.message, fallback: fallback),
+      ));
+    }
+  }
+
+  /// All of the member's trust badges with their documents
+  /// (`GET trust-badges`).
+  Future<Result> viewTrustBadge() async {
+    const fallback = 'Could not load your trust badges. Please try again';
+    try {
+      final res = await BaseClient.get('trust-badges');
+      if (res is! Result || res.isError) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final response = res.asValue!.value;
+      debugPrint('trust badges response $response');
+      if (response is! Map) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final model =
+          ViewTrustBadgeModel.fromJson(Map<String, dynamic>.from(response));
+      if (model.success == false) {
+        return Result.error(ErrorResponseModel(
+          errorMessage: (model.message ?? '').isNotEmpty
+              ? model.message
+              : fallback,
+        ));
+      }
+      return Result.value(model);
+    } on AppException catch (e) {
+      debugPrint('trust badges load error: ${e.message}');
+      return Result.error(ErrorResponseModel(
+        errorMessage: _extractErrorMessage(e.message, fallback: fallback),
+      ));
+    }
+  }
+
+  /// Deletes the uploaded document of a trust badge
+  /// (`DELETE trust-badges/{badge_type}`).
+  Future<Result> deleteTrustBadge(String badgeType) async {
+    const fallback = 'Could not delete the document. Please try again';
+    try {
+      final res = await BaseClient.delete('trust-badges/$badgeType');
+      if (res is! Result || res.isError) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final response = res.asValue!.value;
+      debugPrint('trust badge delete response $response');
+      if (response is! Map) {
+        return Result.error(ErrorResponseModel(errorMessage: fallback));
+      }
+      final model =
+          DeleteTrustBadgeModel.fromJson(Map<String, dynamic>.from(response));
+      if (model.success == false) {
+        return Result.error(ErrorResponseModel(
+          errorMessage: (model.message ?? '').isNotEmpty
+              ? model.message
+              : fallback,
+        ));
+      }
+      return Result.value(model);
+    } on AppException catch (e) {
+      debugPrint('trust badge delete error: ${e.message}');
+      return Result.error(ErrorResponseModel(
+        errorMessage: _extractErrorMessage(e.message, fallback: fallback),
+      ));
+    }
+  }
+  
 
 
 

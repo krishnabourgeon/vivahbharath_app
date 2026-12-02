@@ -20,9 +20,12 @@ class SubscriptionModel {
     });
 
     factory SubscriptionModel.fromJson(Map<String, dynamic> json) => SubscriptionModel(
-        success: json["success"],
-        message: json["message"],
-        subscriptions: List<Subscription>.from(json["subscriptions"].map((x) => Subscription.fromJson(x))),
+        success: json["success"] == true || json["success"] == 1,
+        message: json["message"]?.toString() ?? '',
+        subscriptions: (json["subscriptions"] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(Subscription.fromJson)
+            .toList(),
     );
 
     Map<String, dynamic> toJson() => {
@@ -94,28 +97,41 @@ class Subscription {
       return false;
     }
 
+    /// Null-safe int: accepts int, double, numeric string; null/invalid → 0.
+    static int _int(dynamic v) {
+      if (v is int) return v;
+      if (v is num) return v.toInt();
+      if (v is String) return int.tryParse(v.trim()) ?? double.tryParse(v.trim())?.toInt() ?? 0;
+      return 0;
+    }
+
+    static String? _strOrNull(dynamic v) => v?.toString();
+
+    static DateTime _date(dynamic v) =>
+        (v is String ? DateTime.tryParse(v) : null) ?? DateTime.fromMillisecondsSinceEpoch(0);
+
     factory Subscription.fromJson(Map<String, dynamic> json) => Subscription(
-        id: json["id"],
-        name: json["name"],
-        description: json["description"],
-        rate: json["rate"],
-        strikeRate: json["strike_rate"],
-        contactViewLimit: json["contact_view_limit"],
-        chatLimit: json["chat_limit"],
-        nameLimit: json["name_limit"],
-        interestLimit: json["interest_limit"],
-        requestLimit: json["request_limit"],
-        shortlist: json["shortlist"],
-        profileView: json["profile_view"],
-        validity: json["validity"],
-        level: json["level"],
-        status: json["status"],
-        createdAt: DateTime.parse(json["created_at"]),
-        updatedAt: DateTime.parse(json["updated_at"]),
-        nameRequestLimit: json["name_request_limit"],
-        photoRequestLimit: json["photo_request_limit"],
-        horoscopeRequestLimit: json["horoscope_request_limit"],
-        numberRequestLimit: json["number_request_limit"],
+        id: _int(json["id"]),
+        name: _strOrNull(json["name"]) ?? '',
+        description: _strOrNull(json["description"]),
+        rate: _strOrNull(json["rate"]) ?? '0',
+        strikeRate: _strOrNull(json["strike_rate"]),
+        contactViewLimit: _int(json["contact_view_limit"]),
+        chatLimit: _int(json["chat_limit"]),
+        nameLimit: _int(json["name_limit"]),
+        interestLimit: _int(json["interest_limit"]),
+        requestLimit: _int(json["request_limit"]),
+        shortlist: _int(json["shortlist"]),
+        profileView: _int(json["profile_view"]),
+        validity: _int(json["validity"]),
+        level: _int(json["level"]),
+        status: _int(json["status"]),
+        createdAt: _date(json["created_at"]),
+        updatedAt: _date(json["updated_at"]),
+        nameRequestLimit: _int(json["name_request_limit"]),
+        photoRequestLimit: _int(json["photo_request_limit"]),
+        horoscopeRequestLimit: _int(json["horoscope_request_limit"]),
+        numberRequestLimit: _int(json["number_request_limit"]),
         hasPromocode: _flag(json["has_promocode"] ??
             json["is_promocode"] ??
             json["promocode_available"] ??

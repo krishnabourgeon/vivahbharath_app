@@ -316,6 +316,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:vivahbharath_app/model/inbox_interest_model.dart';
 import 'package:vivahbharath_app/provider/home_provider.dart';
+import 'package:vivahbharath_app/provider/inbox_provider.dart';
 import 'package:vivahbharath_app/view/custom/interest_actions.dart';
 import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
 import 'package:vivahbharath_app/view/drawer/common_activity.dart';
@@ -357,7 +358,7 @@ class InterestFeed {
   /// Loads [dir] / [status] (null = all). Counts stay while loading so the
   /// filters don't flash to 0; pass [resetCounts] when the direction changes.
   Future<void> load(
-    HomeProvider home,
+    InboxProvider home,
     InterestDirection dir,
     InterestState? status, {
     required VoidCallback onChange,
@@ -447,7 +448,7 @@ class _ManageInterestScreenState extends State<ManageInterestScreen> {
   InterestDirection get _dir =>
       _receivedTab ? InterestDirection.received : InterestDirection.sent;
 
-  HomeProvider get _home => context.read<HomeProvider>();
+  InboxProvider get _home => context.read<InboxProvider>();
 
   void _changed() {
     if (mounted) setState(() {});

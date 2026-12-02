@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:vivahbharath_app/model/inbox_request_model.dart';
 import 'package:vivahbharath_app/model/view_request.dart';
 import 'package:vivahbharath_app/provider/home_provider.dart';
+import 'package:vivahbharath_app/provider/inbox_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/request_actions.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
@@ -70,7 +71,7 @@ class _ManageRequestScreenState extends State<ManageRequestScreen> {
   RequestDirection get _dir =>
       _received0 ? RequestDirection.received : RequestDirection.sent;
 
-  HomeProvider get _home => context.read<HomeProvider>();
+  InboxProvider get _home => context.read<InboxProvider>();
 
   void _changed() {
     if (mounted) setState(() {});

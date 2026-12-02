@@ -4,6 +4,7 @@ import 'package:vivahbharath_app/model/inbox_interest_model.dart';
 import 'package:vivahbharath_app/model/inbox_request_model.dart';
 import 'package:vivahbharath_app/model/view_request.dart';
 import 'package:vivahbharath_app/provider/home_provider.dart';
+import 'package:vivahbharath_app/provider/inbox_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/profile_badges.dart';
 import 'package:vivahbharath_app/view/custom/request_actions.dart';
@@ -228,7 +229,7 @@ class _InboxScreenState extends State<InboxScreen> {
   bool get _isServer => _isInterests || _isRequests;
 
   // ── Interests (API, shared with Manage Interest) ──────────────────────────
-  HomeProvider get _home => context.read<HomeProvider>();
+  InboxProvider get _home => context.read<InboxProvider>();
   final InterestFeed _feed = InterestFeed();
   final Expando<InboxEntry> _entries = Expando();
 

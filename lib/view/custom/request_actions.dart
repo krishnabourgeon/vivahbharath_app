@@ -11,6 +11,7 @@ import 'package:vivahbharath_app/model/send_request_model.dart';
 import 'package:vivahbharath_app/model/view_request.dart';
 import 'package:vivahbharath_app/model/withdraw_request_model.dart';
 import 'package:vivahbharath_app/provider/home_provider.dart';
+import 'package:vivahbharath_app/provider/inbox_provider.dart';
 import 'package:vivahbharath_app/services/service_config.dart';
 import 'package:vivahbharath_app/view/drawer/common_activity.dart'
     show ActivityPerson;
@@ -170,7 +171,7 @@ class RequestFeed {
 
 
   Future<void> load(
-    HomeProvider home,
+    InboxProvider home,
     RequestDirection dir,
     RequestState? status,
     ViewRequestType type, {
