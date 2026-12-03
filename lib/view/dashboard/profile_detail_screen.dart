@@ -3,8 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:vivahbharath_app/provider/matches_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/interest_actions.dart';
-import 'package:vivahbharath_app/view/custom/request_actions.dart'
-    show sendRequestApi;
+import 'package:vivahbharath_app/view/custom/request_actions.dart' show sendRequestApi;
 import 'package:vivahbharath_app/model/view_request.dart';
 import 'package:vivahbharath_app/view/custom/profile_badges.dart';
 import 'package:vivahbharath_app/view/custom/request_access.dart';
@@ -35,8 +34,7 @@ class PrefSection {
 }
 
 class SimilarProfile {
-  const SimilarProfile(this.name, this.line1, this.line2,
-      {this.awaiting = false, this.photoUrl});
+  const SimilarProfile(this.name, this.line1, this.line2, {this.awaiting = false, this.photoUrl});
   final String name;
   final String line1; // "24 Years, 4'10" · Software Developer"
   final String line2; // "Kozhikode, Kerala"
@@ -149,6 +147,7 @@ class MemberProfile {
   final bool female;
   final bool online;
   final bool verified;
+
   /// Paid member — shows the "Paid Member" badge.
   final bool premium;
   final bool featured;
@@ -170,10 +169,8 @@ class MemberProfile {
   MemberInterest interest;
 
   String get pronoun => female ? 'Her' : 'His';
-  int get prefTotal =>
-      preferences.fold(0, (n, s) => n + s.rows.length);
-  int get prefMatched => preferences.fold(
-      0, (n, s) => n + s.rows.where((r) => r.matches).length);
+  int get prefTotal => preferences.fold(0, (n, s) => n + s.rows.length);
+  int get prefMatched => preferences.fold(0, (n, s) => n + s.rows.where((r) => r.matches).length);
 }
 
 /// Sample member from the app design — replace with your API data.
@@ -188,8 +185,7 @@ MemberProfile sampleMember() {
     featured: true,
     online: true,
     chips: const ['33 yrs', 'Hindu', 'Bachelors Degree', 'Software Engineer', 'Kerala', 'India'],
-    about:
-        '[A few lines the member writes about herself, her family and what she is looking for.]',
+    about: '[A few lines the member writes about herself, her family and what she is looking for.]',
     basic: const [
       ('Age', '33 Years & 7 Months'),
       ('Physique', '5\'1"'),
@@ -231,8 +227,7 @@ MemberProfile sampleMember() {
       ('Horoscope match', dash),
     ],
     preferences: [
-      PrefSection('basic preferences', Icons.person_outline_rounded, 'basic',
-          AppColors.link, AppColors.blueTint, [
+      PrefSection('basic preferences', Icons.person_outline_rounded, 'basic', AppColors.link, AppColors.blueTint, [
         r('Preferred age of groom'),
         r('Preferred height'),
         r('Preferred marital status'),
@@ -241,22 +236,19 @@ MemberProfile sampleMember() {
         r('Preferred physical status'),
         r('Preferred diet'),
       ]),
-      PrefSection('Education & career', Icons.school_outlined, 'education',
-          AppColors.brown, AppColors.cream, [
+      PrefSection('Education & career', Icons.school_outlined, 'education', AppColors.brown, AppColors.cream, [
         r('Preferred education'),
         r('Preferred occupation'),
         r('Preferred annual income'),
         r('Preferred employed in'),
       ]),
-      PrefSection('Location', Icons.location_on_outlined, 'location',
-          AppColors.purple, const Color(0xFFF1EEF9), [
+      PrefSection('Location', Icons.location_on_outlined, 'location', AppColors.purple, const Color(0xFFF1EEF9), [
         r('Preferred country'),
         r('Preferred state'),
         r('Preferred city'),
         r('Preferred citizenship'),
       ]),
-      PrefSection('Family & horoscope', Icons.star_border_rounded, 'family',
-          AppColors.coral, const Color(0xFFFBF0EE), [
+      PrefSection('Family & horoscope', Icons.star_border_rounded, 'family', AppColors.coral, const Color(0xFFFBF0EE), [
         r('Preferred family type'),
         r('Preferred family values'),
         r('Preferred birth star'),
@@ -264,12 +256,9 @@ MemberProfile sampleMember() {
       ]),
     ],
     similar: const [
-      SimilarProfile('[Name]', '24 Years, 4\'10" · Software Developer',
-          'Kozhikode, Kerala',
-          awaiting: true),
+      SimilarProfile('[Name]', '24 Years, 4\'10" · Software Developer', 'Kozhikode, Kerala', awaiting: true),
       SimilarProfile('[Name]', '18 Years · Doctor', 'Kozhikode, Kerala'),
-      SimilarProfile('[Name]', '18 Years, 5\'9" · Software Developer',
-          'Kozhikode, Kerala'),
+      SimilarProfile('[Name]', '18 Years, 5\'9" · Software Developer', 'Kozhikode, Kerala'),
     ],
   );
 }
@@ -312,6 +301,7 @@ class ProfileDetailScreen extends StatefulWidget {
   final VoidCallback? onCall;
   final VoidCallback? onWhatsApp;
   final VoidCallback? onSendInterest;
+
   /// Marks this member as "Don't show". Return null on success or an error
   /// message to show. When null, the screen calls `profiles/{id}/dont-show`
   /// itself using [MemberProfile.apiId].
@@ -359,29 +349,26 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       return _p.interest;
     }
     if (sent) return MemberInterest.awaiting;
-    return _p.interest == MemberInterest.awaiting
-        ? MemberInterest.resend
-        : _p.interest;
+    return _p.interest == MemberInterest.awaiting ? MemberInterest.resend : _p.interest;
   }
 
   void _toast(String msg, {VoidCallback? onUndo}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.navy,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        duration: const Duration(seconds: 5),
-        // A snackbar with an action (Undo) stays open by default.
-        persist: false,
-        content: Text(msg, style: const TextStyle(fontSize: 13)),
-        action: onUndo == null
-            ? null
-            : SnackBarAction(
-                label: 'Undo',
-                textColor: AppColors.goldBorder,
-                onPressed: onUndo),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.navy,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          duration: const Duration(seconds: 5),
+          // A snackbar with an action (Undo) stays open by default.
+          persist: false,
+          content: Text(msg, style: const TextStyle(fontSize: 13)),
+          action: onUndo == null
+              ? null
+              : SnackBarAction(label: 'Undo', textColor: AppColors.goldBorder, onPressed: onUndo),
+        ),
+      );
   }
 
   // ── Privacy requests ───────────────────────────────────────────────────────
@@ -421,8 +408,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   }
 
   Future<void> _sendInterest() async {
-    if (_interest == MemberInterest.awaiting ||
-        _interest == MemberInterest.accepted) {
+    if (_interest == MemberInterest.awaiting || _interest == MemberInterest.accepted) {
       return;
     }
     final error = await sendInterestApi(_p.apiId);
@@ -461,32 +447,25 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       _toast('You can chat once ${_p.pronoun.toLowerCase() == 'her' ? 'she' : 'he'} accepts your interest');
       return;
     }
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => ChatScreen(
-        thread: ChatThread(
-          name: _p.name,
-          id: _p.id,
-          time: 'Now',
-          online: _p.online,
-          lastSeen: _p.lastSeen,
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          thread: ChatThread(name: _p.name, id: _p.id, time: 'Now', online: _p.online, lastSeen: _p.lastSeen),
         ),
       ),
-    ));
+    );
   }
 
   void _upgrade() => widget.onUpgrade != null
       ? widget.onUpgrade!()
-      : Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
+      : Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
 
   void _goToPrefs() {
     setState(() => _tab = 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _tabsKey.currentContext;
       if (ctx != null) {
-        Scrollable.ensureVisible(ctx,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut);
+        Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
       }
     });
   }
@@ -495,9 +474,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     final pick = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => SafeArea(
         top: false,
         child: Padding(
@@ -508,36 +485,31 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
               Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.fieldBorder,
-                  borderRadius: BorderRadius.circular(999),
-                ),
+                decoration: BoxDecoration(color: AppColors.fieldBorder, borderRadius: BorderRadius.circular(999)),
               ),
               const SizedBox(height: 8),
               for (final (icon, label, value, danger) in [
                 (
-                  _p.shortlisted
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
+                  _p.shortlisted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                   _p.shortlisted ? 'Remove from shortlist' : 'Shortlist',
                   'shortlist',
-                  false
+                  false,
                 ),
                 (Icons.share_outlined, 'Share profile', 'share', false),
                 (Icons.block_rounded, 'Block', 'block', true),
                 (Icons.flag_outlined, 'Report profile', 'report', true),
               ])
                 ListTile(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  leading: matchIcon(icon, value,
-                      size: 22,
-                      color: danger ? AppColors.coral : AppColors.navy),
-                  title: Text(label,
-                      style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: danger ? AppColors.coral : AppColors.navy)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  leading: matchIcon(icon, value, size: 22, color: danger ? AppColors.coral : AppColors.navy),
+                  title: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: danger ? AppColors.coral : AppColors.navy,
+                    ),
+                  ),
                   onTap: () => Navigator.pop(ctx, value),
                 ),
             ],
@@ -581,8 +553,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   index: _photo,
                   onPage: (i) => setState(() => _photo = i),
                   photoRequested: _isRequested(ViewRequestType.photo),
-                  requestingPhoto:
-                      _requesting.contains(ViewRequestType.photo),
+                  requestingPhoto: _requesting.contains(ViewRequestType.photo),
                   onRequestPhoto: () {
                     widget.onRequestPhoto?.call();
                     _requestAccess(ViewRequestType.photo);
@@ -598,26 +569,20 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                     CircleIconButton(
                       tooltip: 'Back',
                       size: 42,
-                      icon: matchIcon(Icons.chevron_left_rounded, 'back',
-                          size: 26, color: AppColors.goldDark),
+                      icon: matchIcon(Icons.chevron_left_rounded, 'back', size: 26, color: AppColors.goldDark),
                       onTap: () => Navigator.of(context).maybePop(),
                     ),
                     const Spacer(),
                     CircleIconButton(
-                      tooltip: _p.shortlisted
-                          ? 'Remove from shortlist'
-                          : 'Shortlist',
+                      tooltip: _p.shortlisted ? 'Remove from shortlist' : 'Shortlist',
                       size: 42,
                       background: Colors.white,
                       icon: matchIcon(
-                          _p.shortlisted
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          'heart',
-                          size: 21,
-                          color: _p.shortlisted
-                              ? AppColors.coral
-                              : AppColors.navy),
+                        _p.shortlisted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        'heart',
+                        size: 21,
+                        color: _p.shortlisted ? AppColors.coral : AppColors.navy,
+                      ),
                       onTap: _toggleShortlist,
                     ),
                     const SizedBox(width: 8),
@@ -625,8 +590,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                       tooltip: 'More',
                       size: 42,
                       background: Colors.white,
-                      icon: matchIcon(Icons.more_vert_rounded, 'more',
-                          size: 21, color: AppColors.navy),
+                      icon: matchIcon(Icons.more_vert_rounded, 'more', size: 21, color: AppColors.navy),
                       onTap: _menu,
                     ),
                   ],
@@ -638,8 +602,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   _InfoCard(
                     profile: _p,
                     nameRequested: _isRequested(ViewRequestType.name),
-                    requestingName:
-                        _requesting.contains(ViewRequestType.name),
+                    requestingName: _requesting.contains(ViewRequestType.name),
                     onRequestName: () => _requestAccess(ViewRequestType.name),
                   ),
                   featured: _p.featured,
@@ -657,14 +620,18 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _QuickAction(Icons.share_outlined, 'share', 'Share',
-                        widget.onShare ?? () {/* TODO */}),
-                    _QuickAction(Icons.chat_bubble_outline_rounded, 'chat',
-                        'Chat', _openChat),
-                    _QuickAction(Icons.call_outlined, 'call', 'Call',
-                        widget.onCall ?? _upgrade),
-                    _QuickAction(Icons.chat_rounded, 'whatsapp', 'WhatsApp',
-                        widget.onWhatsApp ?? _upgrade),
+                    _QuickAction(
+                      Icons.share_outlined,
+                      'share',
+                      'Share',
+                      widget.onShare ??
+                          () {
+                            /* TODO */
+                          },
+                    ),
+                    _QuickAction(Icons.chat_bubble_outline_rounded, 'chat', 'Chat', _openChat),
+                    _QuickAction(Icons.call_outlined, 'call', 'Call', widget.onCall ?? _upgrade),
+                    _QuickAction(Icons.chat_rounded, 'whatsapp', 'WhatsApp', widget.onWhatsApp ?? _upgrade),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -673,9 +640,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                     Expanded(
                       child: PillButton(
                         label: "Don't show",
-                        icon: matchIcon(Icons.visibility_off_outlined,
-                            'eye_off',
-                            size: 17, color: AppColors.navy),
+                        icon: matchIcon(Icons.visibility_off_outlined, 'eye_off', size: 17, color: AppColors.navy),
                         foreground: AppColors.navy,
                         background: Colors.white,
                         borderColor: AppColors.fieldBorder,
@@ -687,11 +652,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _Tabs(
-                  key: _tabsKey,
-                  index: _tab,
-                  onPick: (i) => setState(() => _tab = i),
-                ),
+                _Tabs(key: _tabsKey, index: _tab, onPick: (i) => setState(() => _tab = i)),
                 const SizedBox(height: 14),
                 if (_tab == 0) ..._details() else ..._preferences(),
               ],
@@ -707,8 +668,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       case MemberInterest.send:
         return PillButton(
           label: 'Send Interest',
-          icon: matchIcon(Icons.send_rounded, 'send',
-              size: 16, color: Colors.white),
+          icon: matchIcon(Icons.send_rounded, 'send', size: 16, color: Colors.white),
           foreground: Colors.white,
           gradient: kTealGradient,
           onTap: _sendInterest,
@@ -716,8 +676,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       case MemberInterest.resend:
         return PillButton(
           label: 'Resend interest',
-          icon: matchIcon(Icons.refresh_rounded, 'refresh',
-              size: 17, color: AppColors.tealMid),
+          icon: matchIcon(Icons.refresh_rounded, 'refresh', size: 17, color: AppColors.tealMid),
           foreground: AppColors.tealMid,
           background: Colors.white,
           borderColor: AppColors.tealMid,
@@ -727,8 +686,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       case MemberInterest.awaiting:
         return PillButton(
           label: 'Awaiting Response',
-          icon: matchIcon(Icons.schedule_rounded, 'clock',
-              size: 16, color: AppColors.goldDark),
+          icon: matchIcon(Icons.schedule_rounded, 'clock', size: 16, color: AppColors.goldDark),
           foreground: AppColors.goldDark,
           background: AppColors.toggleBg,
           onTap: null,
@@ -736,8 +694,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       case MemberInterest.accepted:
         return PillButton(
           label: 'Chat now',
-          icon: matchIcon(Icons.chat_bubble_outline_rounded, 'chat',
-              size: 16, color: Colors.white),
+          icon: matchIcon(Icons.chat_bubble_outline_rounded, 'chat', size: 16, color: Colors.white),
           foreground: Colors.white,
           gradient: kTealGradient,
           onTap: _openChat,
@@ -755,11 +712,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         iconName: 'info',
         accent: AppColors.link,
         tint: AppColors.blueTint,
-        child: Text(
-          _p.about,
-          style: const TextStyle(
-              fontSize: 14, height: 1.5, color: AppColors.navy),
-        ),
+        child: Text(_p.about, style: const TextStyle(fontSize: 14, height: 1.5, color: AppColors.navy)),
       ),
       const SizedBox(height: 14),
       _Section(
@@ -778,8 +731,10 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 child: TextButton(
                   onPressed: () => setState(() => _moreBasic = !_moreBasic),
                   style: TextButton.styleFrom(foregroundColor: AppColors.link),
-                  child: Text(_moreBasic ? 'Show less' : 'Show more',
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  child: Text(
+                    _moreBasic ? 'Show less' : 'Show more',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
           ],
@@ -798,22 +753,15 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
             Row(
               children: [
                 const Expanded(
-                  child: Text('Mobile Number',
-                      style:
-                          TextStyle(fontSize: 13.5, color: AppColors.textMuted)),
+                  child: Text('Mobile Number', style: TextStyle(fontSize: 13.5, color: AppColors.textMuted)),
                 ),
                 Text(
                   _p.phone ?? _p.maskedPhone,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navy,
-                  ),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.navy),
                 ),
                 if (_p.phone == null) ...[
                   const SizedBox(width: 6),
-                  matchIcon(Icons.lock_outline_rounded, 'lock',
-                      size: 16, color: AppColors.goldDark),
+                  matchIcon(Icons.lock_outline_rounded, 'lock', size: 16, color: AppColors.goldDark),
                 ],
               ],
             ),
@@ -828,22 +776,23 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
             else if (_p.phone == null)
               PillButton(
                 label: 'Upgrade to view',
-                icon: matchIcon(Icons.lock_open_rounded, 'unlock',
-                    size: 16, color: AppColors.goldDark),
+                icon: matchIcon(Icons.lock_open_rounded, 'unlock', size: 16, color: AppColors.goldDark),
                 foreground: AppColors.goldDark,
-                gradient: const LinearGradient(
-                    colors: [AppColors.loginA, AppColors.loginB]),
+                gradient: const LinearGradient(colors: [AppColors.loginA, AppColors.loginB]),
                 borderColor: AppColors.goldBorder,
                 onTap: _upgrade,
               )
             else
               PillButton(
                 label: 'Call now',
-                icon: matchIcon(Icons.call_rounded, 'call',
-                    size: 16, color: Colors.white),
+                icon: matchIcon(Icons.call_rounded, 'call', size: 16, color: Colors.white),
                 foreground: Colors.white,
                 gradient: kTealGradient,
-                onTap: widget.onCall ?? () {/* TODO */},
+                onTap:
+                    widget.onCall ??
+                    () {
+                      /* TODO */
+                    },
               ),
           ],
         ),
@@ -867,8 +816,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         child: _p.isLocked(ViewRequestType.horoscope)
             ? LockedSectionBody(
                 type: ViewRequestType.horoscope,
-                message:
-                    '$pr horoscope details are private. Send a request to view them.',
+                message: '$pr horoscope details are private. Send a request to view them.',
                 requested: _isRequested(ViewRequestType.horoscope),
                 busy: _requesting.contains(ViewRequestType.horoscope),
                 onRequest: () => _requestAccess(ViewRequestType.horoscope),
@@ -876,21 +824,12 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
             : _Rows(_p.horoscope),
       ),
       const SizedBox(height: 14),
-      _MatchBanner(
-        matched: _p.prefMatched,
-        total: _p.prefTotal,
-        pronoun: pr.toLowerCase(),
-        onTap: _goToPrefs,
-      ),
+      _MatchBanner(matched: _p.prefMatched, total: _p.prefTotal, pronoun: pr.toLowerCase(), onTap: _goToPrefs),
       if (_p.similar.isNotEmpty) ...[
         const SizedBox(height: 20),
         const Text(
           'Similar Profiles',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: AppColors.navy,
-          ),
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.navy),
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -900,10 +839,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
             clipBehavior: Clip.none,
             itemCount: _p.similar.length,
             separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (_, i) => _SimilarCard(
-              p: _p.similar[i],
-              onOpen: () => widget.onOpenSimilar?.call(_p.similar[i]),
-            ),
+            itemBuilder: (_, i) =>
+                _SimilarCard(p: _p.similar[i], onOpen: () => widget.onOpenSimilar?.call(_p.similar[i])),
           ),
         ),
       ],
@@ -914,12 +851,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   List<Widget> _preferences() {
     final pr = _p.pronoun;
     return [
-      _MatchHeader(
-        matched: _p.prefMatched,
-        total: _p.prefTotal,
-        pronoun: pr,
-        female: _p.female,
-      ),
+      _MatchHeader(matched: _p.prefMatched, total: _p.prefTotal, pronoun: pr, female: _p.female),
       const SizedBox(height: 14),
       for (final s in _p.preferences) ...[
         _Section(
@@ -931,8 +863,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
           child: Column(
             children: [
               for (var i = 0; i < s.rows.length; i++) ...[
-                if (i > 0)
-                  const Divider(height: 1, color: AppColors.blueTintBorder),
+                if (i > 0) const Divider(height: 1, color: AppColors.blueTintBorder),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
@@ -940,11 +871,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                       Expanded(
                         flex: 5,
                         child: Text(
-                          _p.female
-                              ? s.rows[i].label
-                              : s.rows[i].label.replaceAll('groom', 'bride'),
-                          style: const TextStyle(
-                              fontSize: 13.5, color: AppColors.navy),
+                          _p.female ? s.rows[i].label : s.rows[i].label.replaceAll('groom', 'bride'),
+                          style: const TextStyle(fontSize: 13.5, color: AppColors.navy),
                         ),
                       ),
                       Expanded(
@@ -965,20 +893,14 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                           height: 24,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: s.rows[i].matches
-                                ? AppColors.verified
-                                : AppColors.bgTop,
+                            color: s.rows[i].matches ? AppColors.verified : AppColors.bgTop,
                           ),
                           child: Center(
                             child: matchIcon(
-                              s.rows[i].matches
-                                  ? Icons.check_rounded
-                                  : Icons.close_rounded,
+                              s.rows[i].matches ? Icons.check_rounded : Icons.close_rounded,
                               'match',
                               size: 15,
-                              color: s.rows[i].matches
-                                  ? Colors.white
-                                  : AppColors.textMuted,
+                              color: s.rows[i].matches ? Colors.white : AppColors.textMuted,
                             ),
                           ),
                         ),
@@ -1029,17 +951,17 @@ class _PhotoPager extends StatelessWidget {
         children: [
           Container(color: AppColors.blueTint),
           if (hidden)
-            _HiddenPhoto(
-              onRequest: onRequestPhoto,
-              requested: photoRequested,
-              busy: requestingPhoto,
-            )
+            _HiddenPhoto(onRequest: onRequestPhoto, requested: photoRequested, busy: requestingPhoto)
           else
             PageView.builder(
               itemCount: count,
               onPageChanged: onPage,
               itemBuilder: (_, i) => p.photoUrls.isNotEmpty
-                  ? Image.network(p.photoUrls[i], fit: BoxFit.cover)
+                  ? Image.network(
+                      p.photoUrls[i],
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const CustomPaint(painter: AvatarPainter()),
+                    )
                   : const Align(
                       alignment: Alignment.bottomCenter,
                       child: FractionallySizedBox(
@@ -1056,8 +978,7 @@ class _PhotoPager extends StatelessWidget {
               left: 16,
               bottom: 64,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppColors.navy.withValues(alpha: 0.7),
                   borderRadius: BorderRadius.circular(999),
@@ -1065,16 +986,11 @@ class _PhotoPager extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    matchIcon(Icons.photo_library_outlined, 'photos',
-                        size: 14, color: Colors.white),
+                    matchIcon(Icons.photo_library_outlined, 'photos', size: 14, color: Colors.white),
                     const SizedBox(width: 6),
                     Text(
                       '${index + 1} / $count photos',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
                     ),
                   ],
                 ),
@@ -1093,9 +1009,7 @@ class _PhotoPager extends StatelessWidget {
                       width: i == index ? 16 : 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: i == index
-                            ? Colors.white
-                            : Colors.white.withValues(alpha: 0.5),
+                        color: i == index ? Colors.white : Colors.white.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -1109,11 +1023,7 @@ class _PhotoPager extends StatelessWidget {
 }
 
 class _HiddenPhoto extends StatelessWidget {
-  const _HiddenPhoto({
-    required this.onRequest,
-    this.requested = false,
-    this.busy = false,
-  });
+  const _HiddenPhoto({required this.onRequest, this.requested = false, this.busy = false});
   final VoidCallback onRequest;
   final bool requested;
   final bool busy;
@@ -1131,17 +1041,14 @@ class _HiddenPhoto extends StatelessWidget {
             width: 64,
             height: 64,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-                color: Colors.white, shape: BoxShape.circle),
-            child: matchIcon(Icons.lock_outline_rounded, 'lock',
-                size: 28, color: AppColors.tealMid),
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            child: matchIcon(Icons.lock_outline_rounded, 'lock', size: 28, color: AppColors.tealMid),
           ),
           const SizedBox(height: 10),
-          const Text('Photos are hidden',
-              style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.navy)),
+          const Text(
+            'Photos are hidden',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.navy),
+          ),
           const SizedBox(height: 10),
           SizedBox(
             width: 200,
@@ -1191,11 +1098,7 @@ class _InfoCard extends StatelessWidget {
           width: p.featured ? 1.4 : 1,
         ),
         boxShadow: [
-          BoxShadow(
-            color: AppColors.tealDark.withValues(alpha: 0.1),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
+          BoxShadow(color: AppColors.tealDark.withValues(alpha: 0.1), blurRadius: 18, offset: const Offset(0, 6)),
         ],
       ),
       child: Column(
@@ -1212,26 +1115,14 @@ class _InfoCard extends StatelessWidget {
                   p.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navy,
-                  ),
+                  style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.navy),
                 ),
               ),
               if (p.isLocked(ViewRequestType.name)) ...[
                 const SizedBox(width: 4),
-                HiddenNameButton(
-                  size: 18,
-                  requested: nameRequested,
-                  busy: requestingName,
-                  onRequest: onRequestName,
-                ),
+                HiddenNameButton(size: 18, requested: nameRequested, busy: requestingName, onRequest: onRequestName),
               ],
-              if (p.online) ...[
-                const SizedBox(width: 8),
-                const OnlineBadge(),
-              ],
+              if (p.online) ...[const SizedBox(width: 8), const OnlineBadge()],
             ],
           ),
           const SizedBox(height: 2),
@@ -1241,8 +1132,7 @@ class _InfoCard extends StatelessWidget {
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(
-                      color: AppColors.online, shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: AppColors.online, shape: BoxShape.circle),
                 ),
                 const SizedBox(width: 5),
               ],
@@ -1251,8 +1141,7 @@ class _InfoCard extends StatelessWidget {
                   '${p.id} · ${p.online ? 'Online now' : p.lastSeen}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 12.5, color: AppColors.textMuted),
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
                 ),
               ),
             ],
@@ -1264,19 +1153,11 @@ class _InfoCard extends StatelessWidget {
             children: [
               for (final c in p.chips)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.blueTint,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(999)),
                   child: Text(
                     c,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.navy,
-                    ),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.navy),
                   ),
                 ),
             ],
@@ -1315,17 +1196,12 @@ class _QuickAction extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.goldBorder),
                 ),
-                child: matchIcon(icon, iconName,
-                    size: 21, color: AppColors.goldDark),
+                child: matchIcon(icon, iconName, size: 21, color: AppColors.goldDark),
               ),
               const SizedBox(height: 5),
               Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.navy,
-                ),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.navy),
               ),
             ],
           ),
@@ -1345,10 +1221,7 @@ class _Tabs extends StatelessWidget {
     const labels = ['Details', 'Partner preferences'];
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.blueTint,
-        borderRadius: BorderRadius.circular(999),
-      ),
+      decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(999)),
       child: Row(
         children: [
           for (var i = 0; i < 2; i++)
@@ -1371,11 +1244,8 @@ class _Tabs extends StatelessWidget {
                           labels[i],
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight:
-                                i == index ? FontWeight.w700 : FontWeight.w600,
-                            color: i == index
-                                ? AppColors.navy
-                                : AppColors.textMuted,
+                            fontWeight: i == index ? FontWeight.w700 : FontWeight.w600,
+                            color: i == index ? AppColors.navy : AppColors.textMuted,
                           ),
                         ),
                       ),
@@ -1412,11 +1282,7 @@ class _Section extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.white, tint],
-        ),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, tint]),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.blueTintBorder),
       ),
@@ -1439,11 +1305,7 @@ class _Section extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navy,
-                  ),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.navy),
                 ),
               ),
             ],
@@ -1473,21 +1335,13 @@ class _Rows extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 4,
-                  child: Text(
-                    rows[i].$1,
-                    style: const TextStyle(
-                        fontSize: 13.5, color: AppColors.textMuted),
-                  ),
+                  child: Text(rows[i].$1, style: const TextStyle(fontSize: 13.5, color: AppColors.textMuted)),
                 ),
                 Expanded(
                   flex: 5,
                   child: Text(
                     rows[i].$2,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navy,
-                    ),
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.navy),
                   ),
                 ),
               ],
@@ -1500,12 +1354,7 @@ class _Rows extends StatelessWidget {
 }
 
 class _MatchBanner extends StatelessWidget {
-  const _MatchBanner({
-    required this.matched,
-    required this.total,
-    required this.pronoun,
-    required this.onTap,
-  });
+  const _MatchBanner({required this.matched, required this.total, required this.pronoun, required this.onTap});
   final int matched;
   final int total;
   final String pronoun;
@@ -1530,16 +1379,7 @@ class _MatchBanner extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
             child: Row(
               children: [
-                SizedBox(
-                  width: 70,
-                  height: 42,
-                  child: Stack(
-                    children: [
-                      _MiniAvatar(left: 0),
-                      _MiniAvatar(left: 26),
-                    ],
-                  ),
-                ),
+                SizedBox(width: 70, height: 42, child: Stack(children: [_MiniAvatar(left: 0), _MiniAvatar(left: 26)])),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -1547,24 +1387,16 @@ class _MatchBanner extends StatelessWidget {
                     children: [
                       Text(
                         'You match $matched/$total',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.sparkleGold,
-                        ),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.sparkleGold),
                       ),
                       Text(
                         'of $pronoun partner preferences',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: Colors.white.withValues(alpha: 0.85),
-                        ),
+                        style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.85)),
                       ),
                     ],
                   ),
                 ),
-                matchIcon(Icons.chevron_right_rounded, 'arrow_right',
-                    size: 24, color: Colors.white),
+                matchIcon(Icons.chevron_right_rounded, 'arrow_right', size: 24, color: Colors.white),
               ],
             ),
           ),
@@ -1597,12 +1429,7 @@ class _MiniAvatar extends StatelessWidget {
 }
 
 class _MatchHeader extends StatelessWidget {
-  const _MatchHeader({
-    required this.matched,
-    required this.total,
-    required this.pronoun,
-    required this.female,
-  });
+  const _MatchHeader({required this.matched, required this.total, required this.pronoun, required this.female});
   final int matched;
   final int total;
   final String pronoun;
@@ -1611,26 +1438,24 @@ class _MatchHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget person(String label) => Column(
-          children: [
-            Container(
-              width: 62,
-              height: 62,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.blueTint,
-                border: Border.all(color: AppColors.sparkleGold, width: 2.5),
-              ),
-              child:
-                  const ClipOval(child: CustomPaint(painter: AvatarPainter())),
-            ),
-            const SizedBox(height: 4),
-            Text(label,
-                style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white)),
-          ],
-        );
+      children: [
+        Container(
+          width: 62,
+          height: 62,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.blueTint,
+            border: Border.all(color: AppColors.sparkleGold, width: 2.5),
+          ),
+          child: const ClipOval(child: CustomPaint(painter: AvatarPainter())),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+        ),
+      ],
+    );
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
@@ -1654,11 +1479,7 @@ class _MatchHeader extends StatelessWidget {
                     children: [
                       Text(
                         '$matched/$total',
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.sparkleGold,
-                        ),
+                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.sparkleGold),
                       ),
                       const SizedBox(height: 6),
                       ClipRRect(
@@ -1667,8 +1488,7 @@ class _MatchHeader extends StatelessWidget {
                           value: total == 0 ? 0 : matched / total,
                           minHeight: 6,
                           backgroundColor: Colors.white.withValues(alpha: 0.2),
-                          valueColor: const AlwaysStoppedAnimation(
-                              AppColors.marigoldO),
+                          valueColor: const AlwaysStoppedAnimation(AppColors.marigoldO),
                         ),
                       ),
                     ],
@@ -1685,9 +1505,7 @@ class _MatchHeader extends StatelessWidget {
               children: [
                 TextSpan(
                   text: '$matched of $total',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.marigoldY),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.marigoldY),
                 ),
                 TextSpan(text: ' of ${pronoun.toLowerCase()} preferences'),
               ],
@@ -1729,15 +1547,18 @@ class _SimilarCard extends StatelessWidget {
                   children: [
                     Container(color: AppColors.blueTint),
                     if (p.photoUrl != null)
-                      Image.network(p.photoUrl!, fit: BoxFit.cover)
+                      Image.network(
+                        p.photoUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Align(
+                          alignment: Alignment.bottomCenter,
+                          child: SizedBox(width: 104, height: 140, child: CustomPaint(painter: AvatarPainter())),
+                        ),
+                      )
                     else
                       const Align(
                         alignment: Alignment.bottomCenter,
-                        child: SizedBox(
-                          width: 104,
-                          height: 140,
-                          child: CustomPaint(painter: AvatarPainter()),
-                        ),
+                        child: SizedBox(width: 104, height: 140, child: CustomPaint(painter: AvatarPainter())),
                       ),
                     if (p.awaiting)
                       Positioned(
@@ -1753,11 +1574,7 @@ class _SimilarCard extends StatelessWidget {
                           child: const Text(
                             'Awaiting Response',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.goldDark,
-                            ),
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.goldDark),
                           ),
                         ),
                       ),
@@ -1769,26 +1586,25 @@ class _SimilarCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.navy)),
+                    Text(
+                      p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.navy),
+                    ),
                     const SizedBox(height: 2),
-                    Text(p.line1,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 11.5,
-                            height: 1.3,
-                            color: AppColors.textMuted)),
-                    Text(p.line2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 11.5, color: AppColors.textMuted)),
+                    Text(
+                      p.line1,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, height: 1.3, color: AppColors.textMuted),
+                    ),
+                    Text(
+                      p.line2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                    ),
                   ],
                 ),
               ),
@@ -1797,11 +1613,7 @@ class _SimilarCard extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(10, 0, 10, 10),
                 child: Text(
                   'View profile',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.link,
-                  ),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.link),
                 ),
               ),
             ],

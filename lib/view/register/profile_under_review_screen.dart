@@ -38,8 +38,7 @@ class _ProfileUnderReviewScreenState extends State<ProfileUnderReviewScreen> {
 
   void _goToWelcome() {
     if (!mounted) return;
-    Navigator.pushAndRemoveUntil(
-      context,
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const WelcomeScreen()),
       (r) => false,
     );

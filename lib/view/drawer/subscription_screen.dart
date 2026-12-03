@@ -284,7 +284,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   void _replaceWith(Widget page) {
-    Navigator.of(context).pushAndRemoveUntil(
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => page),
       (r) => false,
     );

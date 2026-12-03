@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:async/async.dart';
+import 'package:vivahbharath_app/model/account_delete_model.dart';
 import 'package:vivahbharath_app/model/add_trust_badge_model.dart';
 import 'package:vivahbharath_app/model/advanced_search_body.dart';
 import 'package:vivahbharath_app/model/advanced_serach_model.dart';
@@ -12,6 +13,7 @@ import 'package:vivahbharath_app/model/basic_search_model.dart';
 import 'package:vivahbharath_app/model/blood_group.dart';
 import 'package:vivahbharath_app/model/body_type.dart';
 import 'package:vivahbharath_app/model/cast_model.dart';
+import 'package:vivahbharath_app/model/change_password_otp_model.dart';
 import 'package:vivahbharath_app/model/chat_model.dart';
 import 'package:vivahbharath_app/model/choices_model.dart';
 import 'package:vivahbharath_app/model/choose_subscription_model.dart';
@@ -22,6 +24,7 @@ import 'package:vivahbharath_app/model/countries_model.dart';
 import 'package:vivahbharath_app/model/created_for_model.dart';
 import 'package:vivahbharath_app/model/curriencies_model.dart';
 import 'package:vivahbharath_app/model/dashboard_model.dart';
+import 'package:vivahbharath_app/model/delete_reasons_model.dart';
 import 'package:vivahbharath_app/model/delete_trust_badge_model.dart';
 import 'package:vivahbharath_app/model/delete_withdraw_model.dart';
 import 'package:vivahbharath_app/model/delete_withdraw_request_model.dart';
@@ -40,6 +43,8 @@ import 'package:vivahbharath_app/model/family_model.dart';
 import 'package:vivahbharath_app/model/family_statuses.dart';
 import 'package:vivahbharath_app/model/family_type_model.dart';
 import 'package:vivahbharath_app/model/family_values_model.dart';
+import 'package:vivahbharath_app/model/forgot_currentpassword_sendotp_model.dart';
+import 'package:vivahbharath_app/model/forgot_currentpassword_verifyotp_model.dart';
 import 'package:vivahbharath_app/model/gender_model.dart';
 import 'package:vivahbharath_app/model/get_subscriptionmodel.dart';
 import 'package:vivahbharath_app/model/gotar_model.dart';
@@ -1364,6 +1369,7 @@ class ServiceConfig {
     } else {
       var response = res.asValue!.value;
       DashboardModel dashboardModel = DashboardModel.fromJson(response);
+      debugPrint("DashBoard model : $response");
       return Result.value(dashboardModel);
     }
   }
@@ -1843,7 +1849,154 @@ class ServiceConfig {
   }
 
 
+  Future<Result> forgotCurrentPasswordSendOtp(String channel) async {
+    try {
+      final res = await BaseClient.post('account/password/send-otp', body: {
+        "channel": channel,
+      });
+      if (res is! Result) return _noInternet();
+      if (res.isError) {
+        return Result.error(ErrorResponseModel(
+            errorMessage: 'OOps...!, Something went wrong'));
+      }
+      var response = res.asValue!.value;
+      debugPrint('forgot current password send otp response: $response');
+      final model = ForgotCurrentpasswordSendotpModel.fromJson(response);
+      // 401/403 replies arrive as values; treat success:false as an error.
+      if (!model.success) {
+        return _failure(model.message, "Couldn't send the code. Please try again");
+      }
+      return Result.value(model);
+    } on AppException catch (e) {
+      debugPrint('forgot current password send otp error: ${e.message}');
+      return Result.error(ErrorResponseModel(
+        errorMessage: _extractErrorMessage(e.message,
+            fallback: "Couldn't send the code. Please try again"),
+      ));
+    }
+  }
 
+  Future<Result> forgotCurrentPasswordverifyOtp(String otp) async {
+    try {
+      final res = await BaseClient.post('account/password/verify-otp', body: {
+        "otp": otp,
+      });
+      if (res is! Result) return _noInternet();
+      if (res.isError) {
+        return Result.error(ErrorResponseModel(
+            errorMessage: "OOps...!, Something went wrong"));
+      }
+      var response = res.asValue!.value;
+      debugPrint('forgot current password verify otp response: $response');
+      final model = ForgotCurrentpasswordVerifyotpModel.fromJson(response);
+      if (!model.success || (model.data?.otpToken.isEmpty ?? true)) {
+        return _failure(
+            model.message, 'That code is incorrect. Please try again.');
+      }
+      return Result.value(model);
+    } on AppException catch (e) {
+      debugPrint('forgot current password verify otp error: ${e.message}');
+      return Result.error(ErrorResponseModel(
+        errorMessage: _extractErrorMessage(e.message,
+            fallback: 'That code is incorrect. Please try again.'),
+      ));
+    }
+  }
+
+  /// Send either [currentpassword] (normal change) or [otptoken] (forgot
+  /// current password flow, from `account/password/verify-otp`).
+  Future<Result> changePasswordOpt({
+    String? otptoken,
+    required String password,
+    required String passwordconfirmation,
+    String? currentpassword,
+  }) async {
+    try {
+      final res = await BaseClient.post('account/password', body: {
+        "otp_token": ?otptoken,
+        "password": password,
+        "password_confirmation": passwordconfirmation,
+        "current_password": ?currentpassword,
+      });
+      if (res is! Result) return _noInternet();
+      if (res.isError) {
+        return Result.error(ErrorResponseModel(
+            errorMessage: "OOps...!, Something went wrong"));
+      }
+      var response = res.asValue!.value;
+      debugPrint('change password response: $response');
+      final model = ChangePasswordOtpModel.fromJson(response);
+      if (!model.success) {
+        return _failure(
+            model.message, 'Could not change the password. Please try again');
+      }
+      return Result.value(model);
+    } on AppException catch (e) {
+      debugPrint('change password error: ${e.message}');
+      return Result.error(ErrorResponseModel(
+        errorMessage: _extractErrorMessage(e.message,
+            fallback: 'Could not change the password. Please try again'),
+      ));
+    }
+  }
+
+  // BaseClient.post returns null (after a toast) when there is no internet.
+  static Result _noInternet() =>
+      Result.error(ErrorResponseModel(errorMessage: 'No internet connection'));
+
+  static Result _failure(String message, String fallback) => Result.error(
+      ErrorResponseModel(errorMessage: message.isNotEmpty ? message : fallback));
+
+
+  Future<Result> getDeleteReasons() async {
+    Result res = await BaseClient.get('account/delete-reasons');
+    if(res.isError){
+      ErrorResponseModel errorResponseModel = ErrorResponseModel(
+        errorMessage: 'OOps...!, Something went wrong',
+      );
+      return Result.error(errorResponseModel);
+    }else{
+      var response = res.asValue!.value;
+      GetDeleteReasonsModel deleteReasonsModel = GetDeleteReasonsModel.fromJson(response);
+      debugPrint('Get Delete Response : $response');
+      return Result.value(deleteReasonsModel);
+    }
+  }
+
+
+  /// `POST account/delete`. [otherreason] is sent only when the user picked
+  /// the "other" reason.
+  Future<Result> accountDelete({
+    required String password,
+    required String reason,
+    String? otherreason,
+  }) async {
+    const fallback = 'Could not delete the account. Please try again';
+    try {
+      final res = await BaseClient.post('account/delete', body: {
+        "password": password,
+        "reason": reason,
+        "other_reason": ?otherreason,
+        "confirm": 1,
+      });
+      if (res is! Result) return _noInternet();
+      if (res.isError) {
+        return Result.error(
+            ErrorResponseModel(errorMessage: 'OOps...!, Something went wrong'));
+      }
+      var response = res.asValue!.value;
+      debugPrint('Account delete Response : $response');
+      final model = AccountDeleteModel.fromJson(response);
+      // 401/422 replies may arrive as values; treat success:false as an error.
+      if (!model.success) return _failure(model.message, fallback);
+      return Result.value(model);
+    } on AppException catch (e) {
+      debugPrint('account delete error: ${e.message}');
+      return Result.error(ErrorResponseModel(
+        errorMessage: _extractErrorMessage(e.message, fallback: fallback),
+      ));
+    }
+  }
 
 
   Future<Result> addTrustBadge({
@@ -2005,6 +2158,7 @@ class ServiceConfig {
       ));
     }
   }
+
 
   /// Checks the 6-digit [code] sent to [email] (`POST email/verify`).
   Future<Result> emailVerifyCode(String email, String code) async {

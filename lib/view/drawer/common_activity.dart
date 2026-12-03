@@ -482,7 +482,7 @@
 //               ),
 //               clipBehavior: Clip.antiAlias,
 //               child: p.photoUrl != null
-//                   ? Image.network(p.photoUrl!, fit: BoxFit.cover)
+//                   ? Image.network(p.photoUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const CustomPaint(painter: AvatarPainter()))
 //                   : const CustomPaint(painter: AvatarPainter()),
 //             ),
 //           ),
@@ -601,13 +601,11 @@
 //   }
 // }
 
-
 import 'package:flutter/material.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/profile_badges.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
 import 'package:vivahbharath_app/view/drawer/chat_screen.dart';
-
 
 /// Shared pieces for Manage Interest and Manage Request.
 
@@ -688,23 +686,21 @@ class SamplePeople {
   );
 }
 
-void showActivityToast(BuildContext context, String msg,
-    {VoidCallback? onUndo}) {
+void showActivityToast(BuildContext context, String msg, {VoidCallback? onUndo}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.navy,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      duration: const Duration(milliseconds: 3500),
-      content: Text(msg, style: const TextStyle(fontSize: 13)),
-      action: onUndo == null
-          ? null
-          : SnackBarAction(
-              label: 'Undo',
-              textColor: AppColors.goldBorder,
-              onPressed: onUndo),
-    ));
+    ..showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.navy,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        duration: const Duration(milliseconds: 3500),
+        content: Text(msg, style: const TextStyle(fontSize: 13)),
+        action: onUndo == null
+            ? null
+            : SnackBarAction(label: 'Undo', textColor: AppColors.goldBorder, onPressed: onUndo),
+      ),
+    );
 }
 
 Future<bool> confirmAction(
@@ -727,22 +723,21 @@ Future<bool> confirmAction(
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.marigoldO, width: 2.5),
         ),
-        child: const Text('!',
-            style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.w500,
-                color: AppColors.marigoldO)),
+        child: const Text(
+          '!',
+          style: TextStyle(fontSize: 32, fontWeight: FontWeight.w500, color: AppColors.marigoldO),
+        ),
       ),
-      title: Text(title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: AppColors.navy)),
-      content: Text(message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-              fontSize: 14, height: 1.4, color: AppColors.textMuted)),
+      title: Text(
+        title,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.navy),
+      ),
+      content: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 14, height: 1.4, color: AppColors.textMuted),
+      ),
       actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       actions: [
         Row(
@@ -777,71 +772,66 @@ Future<bool> confirmAction(
 
 /// Opens a chat with [p].
 void openChatWith(BuildContext context, ActivityPerson p) {
-  Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => ChatScreen(
-      thread: ChatThread(
-        name: p.name,
-        id: p.id,
-        time: 'Now',
-        online: p.online,
-        premium: p.premium,
-        lastSeen: p.lastSeen,
-        photoUrl: p.photoUrl,
-        details: [p.line1.split(' · ').first, p.line2.split(' · ').last,
-          p.line3.split(' · ').first],
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => ChatScreen(
+        thread: ChatThread(
+          name: p.name,
+          id: p.id,
+          time: 'Now',
+          online: p.online,
+          premium: p.premium,
+          lastSeen: p.lastSeen,
+          photoUrl: p.photoUrl,
+          details: [p.line1.split(' · ').first, p.line2.split(' · ').last, p.line3.split(' · ').first],
+        ),
       ),
     ),
-  ));
+  );
 }
 
 // ── Buttons ─────────────────────────────────────────────────────────────────
 Widget actPair(Widget a, Widget b) => Row(
-      children: [
-        Expanded(child: a),
-        const SizedBox(width: 8),
-        Expanded(child: b),
-      ],
-    );
+  children: [
+    Expanded(child: a),
+    const SizedBox(width: 8),
+    Expanded(child: b),
+  ],
+);
 
-Widget actPrimary(String label, IconData icon, VoidCallback onTap) =>
-    PillButton(
-      label: label,
-      icon: matchIcon(icon, 'action', size: 17, color: Colors.white),
-      foreground: Colors.white,
-      gradient: kTealGradient,
-      onTap: onTap,
-    );
+Widget actPrimary(String label, IconData icon, VoidCallback onTap) => PillButton(
+  label: label,
+  icon: matchIcon(icon, 'action', size: 17, color: Colors.white),
+  foreground: Colors.white,
+  gradient: kTealGradient,
+  onTap: onTap,
+);
 
-Widget actOutline(String label, IconData icon, VoidCallback onTap) =>
-    PillButton(
-      label: label,
-      icon: matchIcon(icon, 'action', size: 17, color: AppColors.navy),
-      foreground: AppColors.navy,
-      background: Colors.white,
-      borderColor: AppColors.fieldBorder,
-      onTap: onTap,
-    );
+Widget actOutline(String label, IconData icon, VoidCallback onTap) => PillButton(
+  label: label,
+  icon: matchIcon(icon, 'action', size: 17, color: AppColors.navy),
+  foreground: AppColors.navy,
+  background: Colors.white,
+  borderColor: AppColors.fieldBorder,
+  onTap: onTap,
+);
 
 Widget actCream(String label, IconData icon, VoidCallback onTap) => PillButton(
-      label: label,
-      icon: matchIcon(icon, 'action', size: 17, color: AppColors.goldDark),
-      foreground: AppColors.goldDark,
-      gradient:
-          const LinearGradient(colors: [AppColors.loginA, AppColors.loginB]),
-      borderColor: AppColors.goldBorder,
-      onTap: onTap,
-    );
+  label: label,
+  icon: matchIcon(icon, 'action', size: 17, color: AppColors.goldDark),
+  foreground: AppColors.goldDark,
+  gradient: const LinearGradient(colors: [AppColors.loginA, AppColors.loginB]),
+  borderColor: AppColors.goldBorder,
+  onTap: onTap,
+);
 
 enum ActTone { ok, bad, waiting }
 
 (Color, Color) actToneColors(ActTone t) => switch (t) {
-      ActTone.ok => (
-          AppColors.verified.withValues(alpha: 0.12),
-          AppColors.verified
-        ),
-      ActTone.bad => (AppColors.coral.withValues(alpha: 0.1), AppColors.coral),
-      ActTone.waiting => (AppColors.toggleBg, AppColors.goldDark),
-    };
+  ActTone.ok => (AppColors.verified.withValues(alpha: 0.12), AppColors.verified),
+  ActTone.bad => (AppColors.coral.withValues(alpha: 0.1), AppColors.coral),
+  ActTone.waiting => (AppColors.toggleBg, AppColors.goldDark),
+};
 
 /// Full-width status (not tappable).
 Widget actStatus(String label, IconData icon, ActTone tone) {
@@ -856,32 +846,23 @@ Widget actStatus(String label, IconData icon, ActTone tone) {
 }
 
 /// Small status pill on the left, text link on the right.
-Widget actStatusWithLink(
-  String label,
-  ActTone tone,
-  String link,
-  VoidCallback onTap,
-) {
+Widget actStatusWithLink(String label, ActTone tone, String link, VoidCallback onTap) {
   final (bg, fg) = actToneColors(tone);
   return Row(
     children: [
       Container(
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration:
-            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            matchIcon(
-                tone == ActTone.ok ? Icons.check_rounded : Icons.close_rounded,
-                'status',
-                size: 15,
-                color: fg),
+            matchIcon(tone == ActTone.ok ? Icons.check_rounded : Icons.close_rounded, 'status', size: 15, color: fg),
             const SizedBox(width: 4),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
+            Text(
+              label,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg),
+            ),
           ],
         ),
       ),
@@ -889,8 +870,7 @@ Widget actStatusWithLink(
       TextButton(
         onPressed: onTap,
         style: TextButton.styleFrom(foregroundColor: AppColors.link),
-        child: Text(link,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+        child: Text(link, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
       ),
     ],
   );
@@ -900,12 +880,7 @@ Widget actStatusWithLink(
 
 /// Two-option switch (Received / Sent).
 class ActSegmented extends StatelessWidget {
-  const ActSegmented({
-    super.key,
-    required this.labels,
-    required this.index,
-    required this.onPick,
-  });
+  const ActSegmented({super.key, required this.labels, required this.index, required this.onPick});
 
   final List<String> labels;
   final int index;
@@ -915,10 +890,7 @@ class ActSegmented extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.blueTint,
-        borderRadius: BorderRadius.circular(999),
-      ),
+      decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(999)),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
@@ -941,11 +913,8 @@ class ActSegmented extends StatelessWidget {
                           labels[i],
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight:
-                                i == index ? FontWeight.w700 : FontWeight.w600,
-                            color: i == index
-                                ? AppColors.navy
-                                : AppColors.textMuted,
+                            fontWeight: i == index ? FontWeight.w700 : FontWeight.w600,
+                            color: i == index ? AppColors.navy : AppColors.textMuted,
                           ),
                         ),
                       ),
@@ -999,17 +968,11 @@ class ActivityCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: highlight || p.featured
-              ? AppColors.goldBorder
-              : AppColors.blueTintBorder,
+          color: highlight || p.featured ? AppColors.goldBorder : AppColors.blueTintBorder,
           width: p.featured ? 1.4 : 1,
         ),
         boxShadow: [
-          BoxShadow(
-            color: AppColors.tealDark.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: AppColors.tealDark.withValues(alpha: 0.06), blurRadius: 12, offset: const Offset(0, 2)),
         ],
       ),
       child: Material(
@@ -1032,11 +995,7 @@ class ActivityCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (p.verified || p.premium) ...[
-                            ProfileBadges(
-                              verified: p.verified,
-                              paid: p.premium,
-                              compact: true,
-                            ),
+                            ProfileBadges(verified: p.verified, paid: p.premium, compact: true),
                             const SizedBox(height: 6),
                           ],
                           Row(
@@ -1053,10 +1012,7 @@ class ActivityCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (p.online) ...[
-                                const SizedBox(width: 6),
-                                const OnlineBadge(),
-                              ],
+                              if (p.online) ...[const SizedBox(width: 6), const OnlineBadge()],
                             ],
                           ),
                           const SizedBox(height: 2),
@@ -1064,8 +1020,7 @@ class ActivityCard extends StatelessWidget {
                             '${p.id} · ${p.lastSeen}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.textMuted),
+                            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                           ),
                           const SizedBox(height: 4),
                           Text(p.line1, style: detail),
@@ -1078,34 +1033,25 @@ class ActivityCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: BoxDecoration(
                     color: AppColors.toggleBg.withValues(alpha: 0.6),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     children: [
-                      matchIcon(noteIcon, 'note',
-                          size: 15, color: AppColors.brown),
+                      matchIcon(noteIcon, 'note', size: 15, color: AppColors.brown),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           note,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.brown,
-                          ),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.brown),
                         ),
                       ),
                     ],
                   ),
                 ),
-                if (actions != null) ...[
-                  const SizedBox(height: 10),
-                  actions!,
-                ],
+                if (actions != null) ...[const SizedBox(height: 10), actions!],
               ],
             ),
           ),
@@ -1135,14 +1081,15 @@ class _Photo extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.blueTint,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: p.premium ? AppColors.marigoldO : Colors.transparent,
-                  width: 2,
-                ),
+                border: Border.all(color: p.premium ? AppColors.marigoldO : Colors.transparent, width: 2),
               ),
               clipBehavior: Clip.antiAlias,
               child: p.photoUrl != null
-                  ? Image.network(p.photoUrl!, fit: BoxFit.cover)
+                  ? Image.network(
+                      p.photoUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const CustomPaint(painter: AvatarPainter()),
+                    )
                   : const CustomPaint(painter: AvatarPainter()),
             ),
           ),
@@ -1159,8 +1106,7 @@ class _Photo extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),
-                child: matchIcon(Icons.workspace_premium_rounded, 'crown',
-                    size: 12, color: AppColors.goldDark),
+                child: matchIcon(Icons.workspace_premium_rounded, 'crown', size: 12, color: AppColors.goldDark),
               ),
             ),
           if (p.online)
@@ -1204,10 +1150,7 @@ class ActEmpty extends StatelessWidget {
             width: 56,
             height: 56,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.blueTint,
-              shape: BoxShape.circle,
-            ),
+            decoration: const BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
             child: matchIcon(icon, 'empty', size: 26, color: AppColors.tealMid),
           ),
           const SizedBox(height: 12),
@@ -1224,12 +1167,7 @@ class ActEmpty extends StatelessWidget {
 
 /// Plain gradient page background + top bar + body.
 class ActivityPage extends StatelessWidget {
-  const ActivityPage({
-    super.key,
-    required this.title,
-    required this.children,
-    this.bottomNavigationBar,
-  });
+  const ActivityPage({super.key, required this.title, required this.children, this.bottomNavigationBar});
 
   final String title;
   final List<Widget> children;
@@ -1251,16 +1189,12 @@ class ActivityPage extends StatelessWidget {
         ),
         child: SafeArea(
           bottom: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
         ),
       ),
     );
   }
 }
-
 
 /// Count tile used as a filter (Accepted / Pending / Declined / Withdrawn).
 class ActStatTile extends StatelessWidget {
@@ -1305,13 +1239,10 @@ class ActStatTile extends StatelessWidget {
                   height: 28,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: selected
-                        ? Colors.white.withValues(alpha: 0.2)
-                        : color.withValues(alpha: 0.12),
+                    color: selected ? Colors.white.withValues(alpha: 0.2) : color.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: matchIcon(icon, 'stat',
-                      size: 15, color: selected ? Colors.white : color),
+                  child: matchIcon(icon, 'stat', size: 15, color: selected ? Colors.white : color),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -1344,12 +1275,7 @@ class ActStatTile extends StatelessWidget {
 
 /// The four status tiles in one row.
 class ActStatRow extends StatelessWidget {
-  const ActStatRow({
-    super.key,
-    required this.counts,
-    required this.selected,
-    required this.onPick,
-  });
+  const ActStatRow({super.key, required this.counts, required this.selected, required this.onPick});
 
   final Map<ActStatus, int> counts;
   final ActStatus? selected;
@@ -1377,8 +1303,7 @@ class ActStatRow extends StatelessWidget {
               color: _defs[i].$4,
               count: counts[_defs[i].$1] ?? 0,
               selected: selected == _defs[i].$1,
-              onTap: () =>
-                  onPick(selected == _defs[i].$1 ? null : _defs[i].$1),
+              onTap: () => onPick(selected == _defs[i].$1 ? null : _defs[i].$1),
             ),
           ),
         ],
@@ -1389,12 +1314,7 @@ class ActStatRow extends StatelessWidget {
 
 /// List heading with a one-line description.
 class ActListHeader extends StatelessWidget {
-  const ActListHeader({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    this.onShowAll,
-  });
+  const ActListHeader({super.key, required this.title, required this.subtitle, this.onShowAll});
 
   final String title;
   final String subtitle;
@@ -1409,15 +1329,12 @@ class ActListHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navy)),
+              Text(
+                title,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.navy),
+              ),
               const SizedBox(height: 2),
-              Text(subtitle,
-                  style: const TextStyle(
-                      fontSize: 12.5, color: AppColors.textMuted)),
+              Text(subtitle, style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
             ],
           ),
         ),
@@ -1425,8 +1342,7 @@ class ActListHeader extends StatelessWidget {
           TextButton(
             onPressed: onShowAll,
             style: TextButton.styleFrom(foregroundColor: AppColors.link),
-            child: const Text('Show all',
-                style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text('Show all', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
       ],
     );

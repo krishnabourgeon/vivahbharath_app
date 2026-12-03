@@ -31,7 +31,7 @@ Widget _memberPhoto(String? url) => url == null
 bool _isOnline(MatchProfile p) => p.lastSeen == 'Online now';
 
 /// "Name" or the profile ID when the member hides their name.
-String _displayName(MatchProfile p) => p.nameHidden || p.name.isEmpty ? p.id : p.name;
+String _displayName(MatchProfile p) => p.name;
 
 void _toast(BuildContext context, String msg) {
   final m = ScaffoldMessenger.of(context);

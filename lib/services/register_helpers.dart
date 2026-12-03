@@ -99,8 +99,7 @@ Future<void> finishRegistration(BuildContext context) async {
   if (!context.mounted) return;
   showMsg('Registration completed');
   // Clear the sign-up steps so Back can't return into the form.
-  Navigator.pushAndRemoveUntil(
-    context,
+  Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
     MaterialPageRoute(
       builder: (_) =>
           const SubscriptionScreen(flow: SubscriptionFlow.afterSignUp),
@@ -163,8 +162,9 @@ Future<void> routeAfterSignIn(
         : const SubscriptionScreen(flow: SubscriptionFlow.afterLogin);
   }
   if (!context.mounted) return;
-  Navigator.pushAndRemoveUntil(
-    context,
+  // Root navigator, so a DashboardShell is never pushed inside a tab of
+  // another DashboardShell (that shows two bottom bars).
+  Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
     MaterialPageRoute(builder: (_) => next),
     (r) => false,
   );

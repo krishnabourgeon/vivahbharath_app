@@ -3,23 +3,15 @@ import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
 
-
 // ─────────────────────────────────────────────────────────────────────────────
 //  Model
 // ─────────────────────────────────────────────────────────────────────────────
 enum ChatItemType { day, system, message }
 
 class ChatItem {
-  ChatItem.day(this.text)
-      : type = ChatItemType.day,
-        mine = false,
-        time = '';
-  ChatItem.system(this.text)
-      : type = ChatItemType.system,
-        mine = false,
-        time = '';
-  ChatItem.msg(this.text, {required this.mine, required this.time})
-      : type = ChatItemType.message;
+  ChatItem.day(this.text) : type = ChatItemType.day, mine = false, time = '';
+  ChatItem.system(this.text) : type = ChatItemType.system, mine = false, time = '';
+  ChatItem.msg(this.text, {required this.mine, required this.time}) : type = ChatItemType.message;
 
   final ChatItemType type;
   final String text;
@@ -62,80 +54,61 @@ class ChatThread {
 
 /// Sample chats from the app designs — replace with your API data.
 List<ChatThread> sampleChats() => [
-      ChatThread(
-        name: '[Name]',
-        time: '2:41 PM',
-        online: true,
-        premium: true,
-        unread: 2,
-        details: ['26 yrs', 'Software Engineer', 'Kozhikode'],
-        items: [
-          ChatItem.day('Yesterday'),
-          ChatItem.system('Interest accepted · You can now chat'),
-          ChatItem.msg('Hi! Thank you for accepting my interest. How are you?',
-              mine: true, time: '7:12 PM'),
-          ChatItem.msg("Hello! I'm doing well, thank you. Nice to hear from you.",
-              mine: false, time: '7:20 PM'),
-          ChatItem.day('Today'),
-          ChatItem.msg("I saw you're also from Kozhikode. Do you work there?",
-              mine: true, time: '2:30 PM'),
-          ChatItem.msg('Yes, I work as a software engineer here. And you?',
-              mine: false, time: '2:36 PM'),
-          ChatItem.msg('Same field! Maybe our families could talk this weekend?',
-              mine: true, time: '2:39 PM'),
-          ChatItem.msg('That sounds lovely! Let me ask my parents too 😊',
-              mine: false, time: '2:41 PM'),
-        ],
-      ),
-      ChatThread(
-        name: '[Name]',
-        time: '11:05 AM',
-        unread: 1,
-        items: [
-          ChatItem.msg('Thank you for accepting my interest.',
-              mine: false, time: '11:05 AM'),
-        ],
-      ),
-      ChatThread(
-        name: '[Name]',
-        time: 'Yesterday',
-        online: true,
-        items: [
-          ChatItem.msg('Do you enjoy travelling?', mine: true, time: '6:10 PM'),
-        ],
-      ),
-      ChatThread(
-        name: '[Name]',
-        time: 'Mon',
-        premium: true,
-        items: [
-          ChatItem.msg('Sure, Sunday evening works for a call.',
-              mine: false, time: '8:02 PM'),
-        ],
-      ),
-      ChatThread(
-        name: '[Name]',
-        time: '24 Oct',
-        items: [
-          ChatItem.msg('Nice to meet you!', mine: true, time: '9:15 AM'),
-        ],
-      ),
-      ChatThread(
-        name: '[Name]',
-        time: '20 Oct',
-        items: [
-          ChatItem.msg('My family is from Kozhikode as well.',
-              mine: false, time: '4:40 PM'),
-        ],
-      ),
-      // A new connection with no messages yet → shows the "You're connected!" start.
-      ChatThread(
-        name: '[Name]',
-        time: 'New',
-        lastSeen: 'Last seen 55 minutes ago',
-        details: ['26 yrs', 'Software Engineer', 'Kozhikode'],
-      ),
-    ];
+  ChatThread(
+    name: '[Name]',
+    time: '2:41 PM',
+    online: true,
+    premium: true,
+    unread: 2,
+    details: ['26 yrs', 'Software Engineer', 'Kozhikode'],
+    items: [
+      ChatItem.day('Yesterday'),
+      ChatItem.system('Interest accepted · You can now chat'),
+      ChatItem.msg('Hi! Thank you for accepting my interest. How are you?', mine: true, time: '7:12 PM'),
+      ChatItem.msg("Hello! I'm doing well, thank you. Nice to hear from you.", mine: false, time: '7:20 PM'),
+      ChatItem.day('Today'),
+      ChatItem.msg("I saw you're also from Kozhikode. Do you work there?", mine: true, time: '2:30 PM'),
+      ChatItem.msg('Yes, I work as a software engineer here. And you?', mine: false, time: '2:36 PM'),
+      ChatItem.msg('Same field! Maybe our families could talk this weekend?', mine: true, time: '2:39 PM'),
+      ChatItem.msg('That sounds lovely! Let me ask my parents too 😊', mine: false, time: '2:41 PM'),
+    ],
+  ),
+  ChatThread(
+    name: '[Name]',
+    time: '11:05 AM',
+    unread: 1,
+    items: [ChatItem.msg('Thank you for accepting my interest.', mine: false, time: '11:05 AM')],
+  ),
+  ChatThread(
+    name: '[Name]',
+    time: 'Yesterday',
+    online: true,
+    items: [ChatItem.msg('Do you enjoy travelling?', mine: true, time: '6:10 PM')],
+  ),
+  ChatThread(
+    name: '[Name]',
+    time: 'Mon',
+    premium: true,
+    items: [ChatItem.msg('Sure, Sunday evening works for a call.', mine: false, time: '8:02 PM')],
+  ),
+  ChatThread(
+    name: '[Name]',
+    time: '24 Oct',
+    items: [ChatItem.msg('Nice to meet you!', mine: true, time: '9:15 AM')],
+  ),
+  ChatThread(
+    name: '[Name]',
+    time: '20 Oct',
+    items: [ChatItem.msg('My family is from Kozhikode as well.', mine: false, time: '4:40 PM')],
+  ),
+  // A new connection with no messages yet → shows the "You're connected!" start.
+  ChatThread(
+    name: '[Name]',
+    time: 'New',
+    lastSeen: 'Last seen 55 minutes ago',
+    details: ['26 yrs', 'Software Engineer', 'Kozhikode'],
+  ),
+];
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Chats list
@@ -172,20 +145,18 @@ class _ChatsScreenState extends State<ChatsScreen> {
   String _q = '';
 
   List<ChatThread> get _visible => _threads.where((t) {
-        if (_filter == _ChatFilter.unread && t.unread == 0) return false;
-        if (_filter == _ChatFilter.online && !t.online) return false;
-        if (_q.isNotEmpty) {
-          final hay = '${t.name} ${t.last?.text ?? ''}'.toLowerCase();
-          if (!hay.contains(_q.toLowerCase())) return false;
-        }
-        return true;
-      }).toList();
+    if (_filter == _ChatFilter.unread && t.unread == 0) return false;
+    if (_filter == _ChatFilter.online && !t.online) return false;
+    if (_q.isNotEmpty) {
+      final hay = '${t.name} ${t.last?.text ?? ''}'.toLowerCase();
+      if (!hay.contains(_q.toLowerCase())) return false;
+    }
+    return true;
+  }).toList();
 
   Future<void> _open(ChatThread t) async {
     setState(() => t.unread = 0);
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ChatScreen(thread: t)),
-    );
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(thread: t)));
     if (mounted) setState(() {}); // refresh last message / time
   }
 
@@ -227,33 +198,27 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   style: const TextStyle(fontSize: 14, color: AppColors.navy),
                   decoration: InputDecoration(
                     hintText: 'Search chats',
-                    hintStyle:
-                        const TextStyle(fontSize: 14, color: AppColors.hint),
+                    hintStyle: const TextStyle(fontSize: 14, color: AppColors.hint),
                     prefixIcon: Padding(
                       padding: const EdgeInsets.only(left: 14, right: 8),
-                      child: matchIcon(Icons.search_rounded, 'search',
-                          size: 20, color: AppColors.textMuted),
+                      child: matchIcon(Icons.search_rounded, 'search', size: 20, color: AppColors.textMuted),
                     ),
-                    prefixIconConstraints:
-                        const BoxConstraints(minWidth: 0, minHeight: 0),
+                    prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                     filled: true,
                     fillColor: Colors.white,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(999),
-                      borderSide:
-                          const BorderSide(color: AppColors.fieldBorder),
+                      borderSide: const BorderSide(color: AppColors.fieldBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(999),
-                      borderSide:
-                          const BorderSide(color: AppColors.fieldBorder),
+                      borderSide: const BorderSide(color: AppColors.fieldBorder),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(999),
-                      borderSide: const BorderSide(
-                          color: AppColors.tealMid, width: 1.4),
+                      borderSide: const BorderSide(color: AppColors.tealMid, width: 1.4),
                     ),
                   ),
                 ),
@@ -294,7 +259,11 @@ class _ChatsScreenState extends State<ChatsScreen> {
                       left: widget.chatsLeft,
                       total: widget.chatsTotal,
                       packageName: widget.packageName,
-                      onUpgrade: widget.onUpgrade ?? () {/* TODO */},
+                      onUpgrade:
+                          widget.onUpgrade ??
+                          () {
+                            /* TODO */
+                          },
                     ),
                     const SizedBox(height: 12),
                     if (rows.isEmpty)
@@ -303,14 +272,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
                         child: Text(
                           'No chats here yet.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 14, color: AppColors.textMuted),
+                          style: TextStyle(fontSize: 14, color: AppColors.textMuted),
                         ),
                       ),
-                    for (final t in rows) ...[
-                      _ChatTile(thread: t, onTap: () => _open(t)),
-                      const SizedBox(height: 10),
-                    ],
+                    for (final t in rows) ...[_ChatTile(thread: t, onTap: () => _open(t)), const SizedBox(height: 10)],
                   ],
                 ),
               ),
@@ -323,12 +288,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
 }
 
 class _QuotaBanner extends StatelessWidget {
-  const _QuotaBanner({
-    required this.left,
-    required this.total,
-    required this.packageName,
-    required this.onUpgrade,
-  });
+  const _QuotaBanner({required this.left, required this.total, required this.packageName, required this.onUpgrade});
   final int left;
   final int total;
   final String packageName;
@@ -345,8 +305,7 @@ class _QuotaBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          matchIcon(Icons.chat_bubble_outline_rounded, 'chat',
-              size: 18, color: AppColors.goldDark),
+          matchIcon(Icons.chat_bubble_outline_rounded, 'chat', size: 18, color: AppColors.goldDark),
           const SizedBox(width: 8),
           Expanded(
             child: Text.rich(
@@ -359,8 +318,7 @@ class _QuotaBanner extends StatelessWidget {
                   TextSpan(text: ' on your $packageName'),
                 ],
               ),
-              style: const TextStyle(
-                  fontSize: 12.5, height: 1.35, color: AppColors.goldDark),
+              style: const TextStyle(fontSize: 12.5, height: 1.35, color: AppColors.goldDark),
             ),
           ),
           TextButton(
@@ -368,11 +326,7 @@ class _QuotaBanner extends StatelessWidget {
             style: TextButton.styleFrom(foregroundColor: AppColors.link),
             child: const Text(
               'Upgrade',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
-              ),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, decoration: TextDecoration.underline),
             ),
           ),
         ],
@@ -391,26 +345,19 @@ class _ChatTile extends StatelessWidget {
     final t = thread;
     final last = t.last;
     final unread = t.unread > 0;
-    final preview = last == null
-        ? "You're connected! Say hello 👋"
-        : (last.mine ? 'You: ${last.text}' : last.text);
+    final preview = last == null ? "You're connected! Say hello 👋" : (last.mine ? 'You: ${last.text}' : last.text);
 
     return Material(
       color: unread ? null : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(
-            color: unread
-                ? AppColors.tealMid.withValues(alpha: 0.35)
-                : AppColors.blueTintBorder),
+        side: BorderSide(color: unread ? AppColors.tealMid.withValues(alpha: 0.35) : AppColors.blueTintBorder),
       ),
       child: Ink(
         decoration: unread
             ? BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                gradient: const LinearGradient(
-                  colors: [Colors.white, AppColors.blueTint],
-                ),
+                gradient: const LinearGradient(colors: [Colors.white, AppColors.blueTint]),
               )
             : null,
         child: InkWell(
@@ -420,12 +367,7 @@ class _ChatTile extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                ChatAvatar(
-                  size: 54,
-                  online: t.online,
-                  premium: t.premium,
-                  photoUrl: t.photoUrl,
-                ),
+                ChatAvatar(size: 54, online: t.online, premium: t.premium, photoUrl: t.photoUrl),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -446,18 +388,14 @@ class _ChatTile extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          matchIcon(Icons.verified_rounded, 'verified',
-                              size: 15, color: AppColors.verified),
+                          matchIcon(Icons.verified_rounded, 'verified', size: 15, color: AppColors.verified),
                           const Spacer(),
                           Text(
                             t.time,
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight:
-                                  unread ? FontWeight.w700 : FontWeight.w500,
-                              color: unread
-                                  ? AppColors.tealMid
-                                  : AppColors.textMuted,
+                              fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
+                              color: unread ? AppColors.tealMid : AppColors.textMuted,
                             ),
                           ),
                         ],
@@ -472,11 +410,8 @@ class _ChatTile extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 13.5,
-                                fontWeight:
-                                    unread ? FontWeight.w700 : FontWeight.w400,
-                                color: unread
-                                    ? AppColors.navy
-                                    : AppColors.textMuted,
+                                fontWeight: unread ? FontWeight.w700 : FontWeight.w400,
+                                color: unread ? AppColors.navy : AppColors.textMuted,
                               ),
                             ),
                           ),
@@ -485,8 +420,7 @@ class _ChatTile extends StatelessWidget {
                             Container(
                               constraints: const BoxConstraints(minWidth: 22),
                               height: 22,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: AppColors.tealMid,
@@ -494,11 +428,7 @@ class _ChatTile extends StatelessWidget {
                               ),
                               child: Text(
                                 '${t.unread}',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
                               ),
                             ),
                           ],
@@ -518,13 +448,7 @@ class _ChatTile extends StatelessWidget {
 
 /// Round avatar with online dot and premium crown.
 class ChatAvatar extends StatelessWidget {
-  const ChatAvatar({
-    super.key,
-    this.size = 48,
-    this.online = false,
-    this.premium = false,
-    this.photoUrl,
-  });
+  const ChatAvatar({super.key, this.size = 48, this.online = false, this.premium = false, this.photoUrl});
 
   final double size;
   final bool online;
@@ -545,13 +469,15 @@ class ChatAvatar extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: AppColors.blueTint,
-              border: Border.all(
-                  color: premium ? AppColors.marigoldO : Colors.white,
-                  width: 2),
+              border: Border.all(color: premium ? AppColors.marigoldO : Colors.white, width: 2),
             ),
             child: ClipOval(
               child: photoUrl != null
-                  ? Image.network(photoUrl!, fit: BoxFit.cover)
+                  ? Image.network(
+                      photoUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const CustomPaint(painter: AvatarPainter()),
+                    )
                   : const CustomPaint(painter: AvatarPainter()),
             ),
           ),
@@ -563,12 +489,8 @@ class ChatAvatar extends StatelessWidget {
                 width: 18,
                 height: 18,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.marigoldY,
-                  shape: BoxShape.circle,
-                ),
-                child: matchIcon(Icons.workspace_premium_rounded, 'crown',
-                    size: 12, color: AppColors.goldDark),
+                decoration: const BoxDecoration(color: AppColors.marigoldY, shape: BoxShape.circle),
+                child: matchIcon(Icons.workspace_premium_rounded, 'crown', size: 12, color: AppColors.goldDark),
               ),
             ),
           if (online)
@@ -654,8 +576,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final t = widget.thread;
     final now = TimeOfDay.now().format(context);
     setState(() {
-      final hasToday = t.items.any(
-          (i) => i.type == ChatItemType.day && i.text == 'Today');
+      final hasToday = t.items.any((i) => i.type == ChatItemType.day && i.text == 'Today');
       if (!hasToday) t.items.add(ChatItem.day('Today'));
       t.items.add(ChatItem.msg(text, mine: true, time: now));
       t.time = now;
@@ -663,9 +584,7 @@ class _ChatScreenState extends State<ChatScreen> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
-        _scroll.animateTo(0,
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOut);
+        _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       }
     });
     await widget.onSend?.call(t, text);
@@ -675,9 +594,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final pick = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => SafeArea(
         top: false,
         child: Padding(
@@ -688,10 +605,7 @@ class _ChatScreenState extends State<ChatScreen> {
               Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.fieldBorder,
-                  borderRadius: BorderRadius.circular(999),
-                ),
+                decoration: BoxDecoration(color: AppColors.fieldBorder, borderRadius: BorderRadius.circular(999)),
               ),
               const SizedBox(height: 8),
               for (final (icon, label, value, danger) in const [
@@ -700,11 +614,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 (Icons.flag_outlined, 'Report', 'report', true),
               ])
                 ListTile(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  leading: matchIcon(icon, value,
-                      size: 22,
-                      color: danger ? AppColors.coral : AppColors.navy),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  leading: matchIcon(icon, value, size: 22, color: danger ? AppColors.coral : AppColors.navy),
                   title: Text(
                     label,
                     style: TextStyle(
@@ -754,16 +665,14 @@ class _ChatScreenState extends State<ChatScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
                 decoration: const BoxDecoration(
                   color: Colors.white,
-                  border:
-                      Border(bottom: BorderSide(color: AppColors.blueTintBorder)),
+                  border: Border(bottom: BorderSide(color: AppColors.blueTintBorder)),
                 ),
                 child: Row(
                   children: [
                     CircleIconButton(
                       tooltip: 'Back',
                       size: 40,
-                      icon: matchIcon(Icons.chevron_left_rounded, 'back',
-                          size: 24, color: AppColors.goldDark),
+                      icon: matchIcon(Icons.chevron_left_rounded, 'back', size: 24, color: AppColors.goldDark),
                       onTap: () => Navigator.of(context).maybePop(),
                     ),
                     const SizedBox(width: 10),
@@ -790,20 +699,15 @@ class _ChatScreenState extends State<ChatScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                matchIcon(Icons.verified_rounded, 'verified',
-                                    size: 15, color: AppColors.verified),
+                                matchIcon(Icons.verified_rounded, 'verified', size: 15, color: AppColors.verified),
                               ],
                             ),
                             Text(
                               t.online ? 'Online now' : t.lastSeen,
                               style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: t.online
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                                color: t.online
-                                    ? AppColors.verified
-                                    : AppColors.textMuted,
+                                fontWeight: t.online ? FontWeight.w600 : FontWeight.w400,
+                                color: t.online ? AppColors.verified : AppColors.textMuted,
                               ),
                             ),
                           ],
@@ -815,9 +719,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       size: 40,
                       background: Colors.white,
                       borderColor: AppColors.fieldBorder,
-                      icon: matchIcon(Icons.call_outlined, 'call',
-                          size: 19, color: AppColors.goldDark),
-                      onTap: widget.onCall ?? () {/* TODO */},
+                      icon: matchIcon(Icons.call_outlined, 'call', size: 19, color: AppColors.goldDark),
+                      onTap:
+                          widget.onCall ??
+                          () {
+                            /* TODO */
+                          },
                     ),
                     const SizedBox(width: 6),
                     CircleIconButton(
@@ -825,8 +732,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       size: 40,
                       background: Colors.white,
                       borderColor: AppColors.fieldBorder,
-                      icon: matchIcon(Icons.more_vert_rounded, 'more',
-                          size: 20, color: AppColors.navy),
+                      icon: matchIcon(Icons.more_vert_rounded, 'more', size: 20, color: AppColors.navy),
                       onTap: _menu,
                     ),
                   ],
@@ -836,18 +742,13 @@ class _ChatScreenState extends State<ChatScreen> {
               // Messages / connected start
               Expanded(
                 child: empty
-                    ? _ConnectedStart(
-                        thread: t,
-                        suggestions: _suggestions,
-                        onPick: (s) => _ctrl.text = s,
-                      )
+                    ? _ConnectedStart(thread: t, suggestions: _suggestions, onPick: (s) => _ctrl.text = s)
                     : ListView.builder(
                         controller: _scroll,
                         reverse: true,
                         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                         itemCount: t.items.length,
-                        itemBuilder: (_, i) =>
-                            _ItemView(item: t.items[t.items.length - 1 - i]),
+                        itemBuilder: (_, i) => _ItemView(item: t.items[t.items.length - 1 - i]),
                       ),
               ),
 
@@ -856,8 +757,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                 decoration: const BoxDecoration(
                   color: Colors.white,
-                  border:
-                      Border(top: BorderSide(color: AppColors.blueTintBorder)),
+                  border: Border(top: BorderSide(color: AppColors.blueTintBorder)),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -866,9 +766,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       tooltip: 'Attach',
                       size: 44,
                       background: AppColors.bgTop,
-                      icon: matchIcon(Icons.add_rounded, 'add',
-                          size: 22, color: AppColors.tealMid),
-                      onTap: widget.onAttach ?? () {/* TODO */},
+                      icon: matchIcon(Icons.add_rounded, 'add', size: 22, color: AppColors.tealMid),
+                      onTap:
+                          widget.onAttach ??
+                          () {
+                            /* TODO */
+                          },
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -877,30 +780,25 @@ class _ChatScreenState extends State<ChatScreen> {
                         minLines: 1,
                         maxLines: 5,
                         textCapitalization: TextCapitalization.sentences,
-                        style: const TextStyle(
-                            fontSize: 14.5, color: AppColors.navy),
+                        style: const TextStyle(fontSize: 14.5, color: AppColors.navy),
                         decoration: InputDecoration(
                           hintText: empty ? 'Say hello…' : 'Type a message…',
                           hintStyle: const TextStyle(color: AppColors.hint),
                           filled: true,
                           fillColor: AppColors.bgBottom,
                           isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 13),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(22),
-                            borderSide: const BorderSide(
-                                color: AppColors.blueTintBorder),
+                            borderSide: const BorderSide(color: AppColors.blueTintBorder),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(22),
-                            borderSide: const BorderSide(
-                                color: AppColors.blueTintBorder),
+                            borderSide: const BorderSide(color: AppColors.blueTintBorder),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(22),
-                            borderSide: const BorderSide(
-                                color: AppColors.tealMid, width: 1.3),
+                            borderSide: const BorderSide(color: AppColors.tealMid, width: 1.3),
                           ),
                         ),
                       ),
@@ -915,16 +813,14 @@ class _ChatScreenState extends State<ChatScreen> {
                           shape: const CircleBorder(),
                           clipBehavior: Clip.antiAlias,
                           child: Ink(
-                            decoration: const BoxDecoration(
-                                gradient: kTealGradient),
+                            decoration: const BoxDecoration(gradient: kTealGradient),
                             child: InkWell(
                               onTap: _canSend ? () => _send() : null,
                               child: SizedBox(
                                 width: 44,
                                 height: 44,
                                 child: Center(
-                                  child: matchIcon(Icons.send_rounded, 'send',
-                                      size: 20, color: Colors.white),
+                                  child: matchIcon(Icons.send_rounded, 'send', size: 20, color: Colors.white),
                                 ),
                               ),
                             ),
@@ -960,11 +856,10 @@ class _ItemView extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: AppColors.blueTintBorder),
             ),
-            child: Text(item.text,
-                style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted)),
+            child: Text(
+              item.text,
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+            ),
           ),
         );
       case ChatItemType.system:
@@ -980,14 +875,12 @@ class _ItemView extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                matchIcon(Icons.favorite_border_rounded, 'heart',
-                    size: 14, color: AppColors.goldDark),
+                matchIcon(Icons.favorite_border_rounded, 'heart', size: 14, color: AppColors.goldDark),
                 const SizedBox(width: 6),
-                Text(item.text,
-                    style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.goldDark)),
+                Text(
+                  item.text,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.goldDark),
+                ),
               ],
             ),
           ),
@@ -997,21 +890,16 @@ class _ItemView extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Column(
-            crossAxisAlignment:
-                mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             children: [
               ConstrainedBox(
-                constraints: BoxConstraints(
-                    maxWidth: MediaQuery.of(context).size.width * 0.74),
+                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     gradient: mine ? kTealGradient : null,
                     color: mine ? null : Colors.white,
-                    border: mine
-                        ? null
-                        : Border.all(color: AppColors.blueTintBorder),
+                    border: mine ? null : Border.all(color: AppColors.blueTintBorder),
                     borderRadius: BorderRadius.only(
                       topLeft: const Radius.circular(18),
                       topRight: const Radius.circular(18),
@@ -1021,11 +909,7 @@ class _ItemView extends StatelessWidget {
                   ),
                   child: Text(
                     item.text,
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      height: 1.4,
-                      color: mine ? Colors.white : AppColors.navy,
-                    ),
+                    style: TextStyle(fontSize: 14.5, height: 1.4, color: mine ? Colors.white : AppColors.navy),
                   ),
                 ),
               ),
@@ -1033,13 +917,10 @@ class _ItemView extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(item.time,
-                      style: const TextStyle(
-                          fontSize: 11, color: AppColors.textMuted)),
+                  Text(item.time, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
                   if (mine) ...[
                     const SizedBox(width: 4),
-                    matchIcon(Icons.done_all_rounded, 'read',
-                        size: 15, color: AppColors.tealMid),
+                    matchIcon(Icons.done_all_rounded, 'read', size: 15, color: AppColors.tealMid),
                   ],
                 ],
               ),
@@ -1051,11 +932,7 @@ class _ItemView extends StatelessWidget {
 }
 
 class _ConnectedStart extends StatelessWidget {
-  const _ConnectedStart({
-    required this.thread,
-    required this.suggestions,
-    required this.onPick,
-  });
+  const _ConnectedStart({required this.thread, required this.suggestions, required this.onPick});
 
   final ChatThread thread;
   final List<String> suggestions;
@@ -1085,9 +962,7 @@ class _ConnectedStart extends StatelessWidget {
                   alignment: Alignment.center,
                   children: [
                     const Positioned(left: 0, child: ChatAvatar(size: 70)),
-                    Positioned(
-                        right: 0,
-                        child: ChatAvatar(size: 70, photoUrl: thread.photoUrl)),
+                    Positioned(right: 0, child: ChatAvatar(size: 70, photoUrl: thread.photoUrl)),
                     Container(
                       width: 30,
                       height: 30,
@@ -1097,8 +972,7 @@ class _ConnectedStart extends StatelessWidget {
                         border: Border.all(color: Colors.white, width: 2),
                       ),
                       child: Center(
-                        child: matchIcon(Icons.favorite_rounded, 'heart',
-                            size: 15, color: AppColors.goldDark),
+                        child: matchIcon(Icons.favorite_rounded, 'heart', size: 15, color: AppColors.goldDark),
                       ),
                     ),
                   ],
@@ -1107,21 +981,13 @@ class _ConnectedStart extends StatelessWidget {
               const SizedBox(height: 12),
               const Text(
                 "You're connected!",
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.sparkleGold,
-                ),
+                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.sparkleGold),
               ),
               const SizedBox(height: 6),
               Text(
                 '${thread.name} accepted your interest. Say hello and start getting to know each other.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.4,
-                  color: Colors.white.withValues(alpha: 0.9),
-                ),
+                style: TextStyle(fontSize: 13, height: 1.4, color: Colors.white.withValues(alpha: 0.9)),
               ),
               if (thread.details.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -1132,19 +998,16 @@ class _ConnectedStart extends StatelessWidget {
                   children: [
                     for (final d in thread.details)
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.25)),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
                         ),
-                        child: Text(d,
-                            style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white)),
+                        child: Text(
+                          d,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+                        ),
                       ),
                   ],
                 ),
@@ -1155,11 +1018,7 @@ class _ConnectedStart extends StatelessWidget {
         const SizedBox(height: 18),
         const Text(
           'Not sure what to say? Try one',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppColors.navy,
-          ),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.navy),
         ),
         const SizedBox(height: 10),
         for (final s in suggestions) ...[
@@ -1173,17 +1032,13 @@ class _ConnectedStart extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               onTap: () => onPick(s),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                 child: Row(
                   children: [
-                    matchIcon(Icons.chat_bubble_outline_rounded, 'chat',
-                        size: 17, color: AppColors.tealMid),
+                    matchIcon(Icons.chat_bubble_outline_rounded, 'chat', size: 17, color: AppColors.tealMid),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(s,
-                          style: const TextStyle(
-                              fontSize: 14, color: AppColors.navy)),
+                      child: Text(s, style: const TextStyle(fontSize: 14, color: AppColors.navy)),
                     ),
                   ],
                 ),
@@ -1203,14 +1058,12 @@ class _ConnectedStart extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              matchIcon(Icons.shield_outlined, 'safe',
-                  size: 16, color: AppColors.goldDark),
+              matchIcon(Icons.shield_outlined, 'safe', size: 16, color: AppColors.goldDark),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   "Keep chats respectful. Don't share bank details or send money to anyone you meet here.",
-                  style: TextStyle(
-                      fontSize: 12.5, height: 1.4, color: AppColors.goldDark),
+                  style: TextStyle(fontSize: 12.5, height: 1.4, color: AppColors.goldDark),
                 ),
               ),
             ],

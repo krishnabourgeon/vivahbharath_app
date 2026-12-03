@@ -10,10 +10,8 @@ import 'package:vivahbharath_app/view/custom/profile_badges.dart';
 import 'package:vivahbharath_app/view/custom/request_actions.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
-import 'package:vivahbharath_app/view/drawer/common_activity.dart'
-    show openChatWith, confirmAction;
-import 'package:vivahbharath_app/view/drawer/manage_interset_screen.dart'
-    show InterestFeed, activityPersonOf;
+import 'package:vivahbharath_app/view/drawer/common_activity.dart' show openChatWith, confirmAction;
+import 'package:vivahbharath_app/view/drawer/manage_interset_screen.dart' show InterestFeed, activityPersonOf;
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Model
@@ -44,20 +42,20 @@ enum RequestKind {
 
   /// The request type sent to the API.
   ViewRequestType get api => switch (this) {
-        RequestKind.name => ViewRequestType.name,
-        RequestKind.photo => ViewRequestType.photo,
-        RequestKind.number => ViewRequestType.mobile,
-        RequestKind.horoscope => ViewRequestType.horoscope,
-      };
+    RequestKind.name => ViewRequestType.name,
+    RequestKind.photo => ViewRequestType.photo,
+    RequestKind.number => ViewRequestType.mobile,
+    RequestKind.horoscope => ViewRequestType.horoscope,
+  };
 
   /// Kind of an API request (`name` / `photo` / `number` / `horoscope`).
   static RequestKind? ofApi(String typeKey) => switch (typeKey) {
-        'name' => RequestKind.name,
-        'photo' => RequestKind.photo,
-        'number' => RequestKind.number,
-        'horoscope' => RequestKind.horoscope,
-        _ => null,
-      };
+    'name' => RequestKind.name,
+    'photo' => RequestKind.photo,
+    'number' => RequestKind.number,
+    'horoscope' => RequestKind.horoscope,
+    _ => null,
+  };
 }
 
 enum HistoryRange {
@@ -119,53 +117,52 @@ class InboxEntry {
 
   /// Interest entries built from `GET inbox/interests`.
   factory InboxEntry.fromInterest(Interest i) => InboxEntry(
-        InboxPerson(
-          id: i.profileId.isEmpty ? 'VB[ID]' : i.profileId,
-          name: i.name,
-          nameHidden: i.isNameHidden,
-          lastSeen: i.isOnline ? 'Online now' : i.lastSeen,
-          line1: i.line1,
-          line2: i.line2,
-          line3: i.line3,
-          verified: i.verified,
-          online: i.isOnline,
-          shortlisted: i.isShortlisted,
-          photoUrl: i.photo,
-        ),
-        when: i.timeAgo,
-        status: switch (i.status) {
-          InterestState.accepted => InboxStatus.accepted,
-          InterestState.declined => InboxStatus.declined,
-          _ => InboxStatus.pending,
-        },
-        api: i,
-      );
+    InboxPerson(
+      id: i.profileId.isEmpty ? 'VB[ID]' : i.profileId,
+      name: i.name,
+      nameHidden: i.isNameHidden,
+      lastSeen: i.isOnline ? 'Online now' : i.lastSeen,
+      line1: i.line1,
+      line2: i.line2,
+      line3: i.line3,
+      verified: i.verified,
+      online: i.isOnline,
+      shortlisted: i.isShortlisted,
+      photoUrl: i.photo,
+    ),
+    when: i.timeAgo,
+    status: switch (i.status) {
+      InterestState.accepted => InboxStatus.accepted,
+      InterestState.declined => InboxStatus.declined,
+      _ => InboxStatus.pending,
+    },
+    api: i,
+  );
 
   /// Request entries built from `GET inbox/requests`.
-  factory InboxEntry.fromRequest(InboxRequest r, RequestKind fallbackKind) =>
-      InboxEntry(
-        InboxPerson(
-          id: r.profileId.isEmpty ? 'VB[ID]' : r.profileId,
-          name: r.name,
-          nameHidden: r.isNameHidden,
-          lastSeen: r.isOnline ? 'Online now' : r.lastSeen,
-          line1: r.line1,
-          line2: r.line2,
-          line3: r.line3,
-          verified: r.verified,
-          online: r.isOnline,
-          shortlisted: r.isShortlisted,
-          photoUrl: r.photo,
-        ),
-        when: r.timeAgo,
-        status: switch (r.status) {
-          RequestState.accepted => InboxStatus.accepted,
-          RequestState.declined => InboxStatus.declined,
-          _ => InboxStatus.pending,
-        },
-        kind: RequestKind.ofApi(r.typeKey) ?? fallbackKind,
-        request: r,
-      );
+  factory InboxEntry.fromRequest(InboxRequest r, RequestKind fallbackKind) => InboxEntry(
+    InboxPerson(
+      id: r.profileId.isEmpty ? 'VB[ID]' : r.profileId,
+      name: r.name,
+      nameHidden: r.isNameHidden,
+      lastSeen: r.isOnline ? 'Online now' : r.lastSeen,
+      line1: r.line1,
+      line2: r.line2,
+      line3: r.line3,
+      verified: r.verified,
+      online: r.isOnline,
+      shortlisted: r.isShortlisted,
+      photoUrl: r.photo,
+    ),
+    when: r.timeAgo,
+    status: switch (r.status) {
+      RequestState.accepted => InboxStatus.accepted,
+      RequestState.declined => InboxStatus.declined,
+      _ => InboxStatus.pending,
+    },
+    kind: RequestKind.ofApi(r.typeKey) ?? fallbackKind,
+    request: r,
+  );
 
   final InboxPerson person;
   final Interest? api; // interests only
@@ -197,11 +194,7 @@ class InboxData {
 //  Screen
 // ─────────────────────────────────────────────────────────────────────────────
 class InboxScreen extends StatefulWidget {
-  const InboxScreen({
-    super.key,
-    this.initialSection = InboxSection.interests,
-    this.initialView = 0,
-  });
+  const InboxScreen({super.key, this.initialSection = InboxSection.interests, this.initialView = 0});
 
   final InboxSection initialSection;
 
@@ -233,43 +226,39 @@ class _InboxScreenState extends State<InboxScreen> {
   final InterestFeed _feed = InterestFeed();
   final Expando<InboxEntry> _entries = Expando();
 
-  InterestDirection get _iDir =>
-      _received ? InterestDirection.received : InterestDirection.sent;
+  InterestDirection get _iDir => _received ? InterestDirection.received : InterestDirection.sent;
   InterestState? get _iStatus => switch (_status) {
-        InboxStatus.pending => InterestState.pending,
-        InboxStatus.accepted => InterestState.accepted,
-        InboxStatus.declined => InterestState.declined,
-        null => null,
-      };
+    InboxStatus.pending => InterestState.pending,
+    InboxStatus.accepted => InterestState.accepted,
+    InboxStatus.declined => InterestState.declined,
+    null => null,
+  };
 
   /// Inbox has no Withdrawn filter, so withdrawn interests are left out here
   /// (they are listed under Manage Interest → Withdrawn).
   List<InboxEntry> get _interestEntries => [
-        for (final i in _feed.items)
-          if (i.status != InterestState.withdrawn)
-            _entries[i] ??= InboxEntry.fromInterest(i),
-      ];
+    for (final i in _feed.items)
+      if (i.status != InterestState.withdrawn) _entries[i] ??= InboxEntry.fromInterest(i),
+  ];
 
   // ── Requests (API, shared with Manage Request) ───────────────────────────
   final RequestFeed _rFeed = RequestFeed();
   final Expando<InboxEntry> _rEntries = Expando();
 
-  RequestDirection get _rDir =>
-      _received ? RequestDirection.received : RequestDirection.sent;
+  RequestDirection get _rDir => _received ? RequestDirection.received : RequestDirection.sent;
   RequestState? get _rStatus => switch (_status) {
-        InboxStatus.pending => RequestState.pending,
-        InboxStatus.accepted => RequestState.accepted,
-        InboxStatus.declined => RequestState.declined,
-        null => null,
-      };
+    InboxStatus.pending => RequestState.pending,
+    InboxStatus.accepted => RequestState.accepted,
+    InboxStatus.declined => RequestState.declined,
+    null => null,
+  };
 
   /// Inbox has no Withdrawn filter, so withdrawn requests are left out here
   /// (they are listed under Manage Request → Withdrawn).
   List<InboxEntry> get _requestEntries => [
-        for (final r in _rFeed.items)
-          if (r.status != RequestState.withdrawn)
-            _rEntries[r] ??= InboxEntry.fromRequest(r, _kind),
-      ];
+    for (final r in _rFeed.items)
+      if (r.status != RequestState.withdrawn) _rEntries[r] ??= InboxEntry.fromRequest(r, _kind),
+  ];
 
   void _changed() {
     if (mounted) setState(() {});
@@ -277,14 +266,12 @@ class _InboxScreenState extends State<InboxScreen> {
 
   Future<void> _loadInterests({bool resetCounts = false}) async {
     if (!_isInterests) return;
-    await _feed.load(_home, _iDir, _iStatus,
-        onChange: _changed, resetCounts: resetCounts);
+    await _feed.load(_home, _iDir, _iStatus, onChange: _changed, resetCounts: resetCounts);
   }
 
   Future<void> _loadRequests({bool resetCounts = false}) async {
     if (!_isRequests) return;
-    await _rFeed.load(_home, _rDir, _rStatus, _kind.api,
-        onChange: _changed, resetCounts: resetCounts);
+    await _rFeed.load(_home, _rDir, _rStatus, _kind.api, onChange: _changed, resetCounts: resetCounts);
   }
 
   /// Loads the current section from the API (no-op for local sections).
@@ -317,18 +304,14 @@ class _InboxScreenState extends State<InboxScreen> {
     });
   }
 
-  int get _allCount => _isServer
-      ? InboxStatus.values.fold(0, (n, s) => n + _statusCount(s))
-      : _base.length;
+  int get _allCount => _isServer ? InboxStatus.values.fold(0, (n, s) => n + _statusCount(s)) : _base.length;
 
   List<InboxEntry> get _source => switch (_section) {
-        InboxSection.interests => _interestEntries,
-        InboxSection.requests => _requestEntries,
-        InboxSection.shortlisted =>
-          _received ? _data.shortlistedMe : _data.shortlistedByMe,
-        InboxSection.contacts =>
-          _received ? _data.contactsByYou : _data.contactsByOthers,
-      };
+    InboxSection.interests => _interestEntries,
+    InboxSection.requests => _requestEntries,
+    InboxSection.shortlisted => _received ? _data.shortlistedMe : _data.shortlistedByMe,
+    InboxSection.contacts => _received ? _data.contactsByYou : _data.contactsByOthers,
+  };
 
   /// Entries before the status filter (requests are already narrowed to the
   /// kind by the server).
@@ -341,12 +324,10 @@ class _InboxScreenState extends State<InboxScreen> {
   }
 
   /// Interests and requests are already filtered by the server.
-  List<InboxEntry> get _visible => _status == null || _isServer
-      ? _base
-      : _base.where((e) => e.status == _status).toList();
+  List<InboxEntry> get _visible =>
+      _status == null || _isServer ? _base : _base.where((e) => e.status == _status).toList();
 
-  int _count(List<InboxEntry> l, InboxStatus s) =>
-      l.where((e) => e.status == s).length;
+  int _count(List<InboxEntry> l, InboxStatus s) => l.where((e) => e.status == s).length;
 
   void _pickSection(InboxSection s) {
     setState(() {
@@ -385,8 +366,8 @@ class _InboxScreenState extends State<InboxScreen> {
     if (error == null) await _loadInterests();
   }
 
-  Future<void> _acceptInterest(Interest i) async => _afterInterest(
-      await _feed.accept(i, _changed), 'Interest accepted. You can now chat.');
+  Future<void> _acceptInterest(Interest i) async =>
+      _afterInterest(await _feed.accept(i, _changed), 'Interest accepted. You can now chat.');
 
   Future<void> _declineInterest(Interest i) async =>
       _afterInterest(await _feed.decline(i, _changed), 'Interest declined');
@@ -422,8 +403,7 @@ class _InboxScreenState extends State<InboxScreen> {
       confirm: 'Delete',
     );
     if (!ok || !mounted) return;
-    await _afterRequest(
-        await _rFeed.deleteDeclined(r, _changed), 'Request deleted');
+    await _afterRequest(await _rFeed.deleteDeclined(r, _changed), 'Request deleted');
   }
 
   Future<void> _withdrawRequest(InboxRequest r, RequestKind k) async {
@@ -435,29 +415,25 @@ class _InboxScreenState extends State<InboxScreen> {
       confirm: 'Withdraw',
     );
     if (!ok || !mounted) return;
-    await _afterRequest(
-        await _rFeed.withdraw(r, _changed), 'Request withdrawn');
+    await _afterRequest(await _rFeed.withdraw(r, _changed), 'Request withdrawn');
   }
 
   // ── Actions ────────────────────────────────────────────────────────────────
   void _toast(String msg, {VoidCallback? onUndo}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.navy,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        duration: const Duration(milliseconds: 3500),
-        content: Text(msg, style: const TextStyle(fontSize: 13)),
-        action: onUndo == null
-            ? null
-            : SnackBarAction(
-                label: 'Undo',
-                textColor: AppColors.goldBorder,
-                onPressed: onUndo,
-              ),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.navy,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          duration: const Duration(milliseconds: 3500),
+          content: Text(msg, style: const TextStyle(fontSize: 13)),
+          action: onUndo == null
+              ? null
+              : SnackBarAction(label: 'Undo', textColor: AppColors.goldBorder, onPressed: onUndo),
+        ),
+      );
   }
 
   void _removeFrom(List<InboxEntry> list, InboxEntry e, String msg) {
@@ -466,10 +442,13 @@ class _InboxScreenState extends State<InboxScreen> {
       list.removeAt(i);
       e.person.shortlisted = false;
     });
-    _toast(msg, onUndo: () => setState(() {
-          list.insert(i, e);
-          e.person.shortlisted = true;
-        }));
+    _toast(
+      msg,
+      onUndo: () => setState(() {
+        list.insert(i, e);
+        e.person.shortlisted = true;
+      }),
+    );
   }
 
   void _sendInterest(InboxPerson p) {
@@ -479,9 +458,7 @@ class _InboxScreenState extends State<InboxScreen> {
 
   void _toggleShortlist(InboxPerson p) {
     setState(() => p.shortlisted = !p.shortlisted);
-    _toast(p.shortlisted
-        ? 'Added to your shortlist'
-        : 'Removed from your shortlist');
+    _toast(p.shortlisted ? 'Added to your shortlist' : 'Removed from your shortlist');
   }
 
   // ── Build ──────────────────────────────────────────────────────────────────
@@ -492,12 +469,8 @@ class _InboxScreenState extends State<InboxScreen> {
     final ({bool loading, bool loaded, String? error})? page = _isInterests
         ? (loading: _feed.loading, loaded: _feed.loaded, error: _feed.error)
         : _isRequests
-            ? (
-                loading: _rFeed.loading,
-                loaded: _rFeed.loaded,
-                error: _rFeed.error,
-              )
-            : null;
+        ? (loading: _rFeed.loading, loaded: _rFeed.loaded, error: _rFeed.error)
+        : null;
 
     return Scaffold(
       backgroundColor: AppColors.bgBottom,
@@ -526,97 +499,84 @@ class _InboxScreenState extends State<InboxScreen> {
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (_, i) {
                     final s = InboxSection.values[i];
-                    return FilterPill(
-                      label: s.label,
-                      selected: s == _section,
-                      onTap: () => _pickSection(s),
-                    );
+                    return FilterPill(label: s.label, selected: s == _section, onTap: () => _pickSection(s));
                   },
                 ),
               ),
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _Segmented(
-                  labels: _section.views,
-                  index: _view,
-                  onPick: _pickView,
-                ),
+                child: _Segmented(labels: _section.views, index: _view, onPick: _pickView),
               ),
               const SizedBox(height: 12),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  children: [
-                    _hero(),
-                    const SizedBox(height: 14),
-                    if (_section == InboxSection.requests) ...[
-                      _KindGrid(
-                        current: _kind,
-                        // The server only counts the selected type.
-                        counts: {_kind: _allCount},
-                        onPick: _pickKind,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    if (_section == InboxSection.shortlisted && !_received) ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${rows.length} ${rows.length == 1 ? 'profile' : 'profiles'}',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navy,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    children: [
+                      _hero(),
+                      const SizedBox(height: 14),
+                      if (_section == InboxSection.requests) ...[
+                        _KindGrid(
+                          current: _kind,
+                          // The server only counts the selected type.
+                          counts: {_kind: _allCount},
+                          onPick: _pickKind,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (_section == InboxSection.shortlisted && !_received) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${rows.length} ${rows.length == 1 ? 'profile' : 'profiles'}',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navy,
+                                ),
                               ),
                             ),
-                          ),
-                          _HistoryDropdown(
-                            value: _history,
-                            onPick: (h) => setState(() => _history = h),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
+                            _HistoryDropdown(value: _history, onPick: (h) => setState(() => _history = h)),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (rows.isEmpty && page != null && page.error == null && (page.loading || !page.loaded))
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 40),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (rows.isEmpty && page?.error != null) ...[
+                        _EmptyBox(page!.error!),
+                        TextButton(onPressed: _load, child: const Text('Try again')),
+                      ] else if (rows.isEmpty)
+                        _EmptyBox(_emptyText()),
+                      for (final e in rows) ...[
+                        _InboxCard(
+                          entry: e,
+                          activity: _activity(e),
+                          onShortlist: () => _toggleShortlist(e.person),
+                          middle: _section == InboxSection.contacts && _received
+                              ? _PhoneBox(
+                                  phone: e.phone ?? '',
+                                  onCall: () {
+                                    /* TODO: call */
+                                  },
+                                  onChat: () {
+                                    /* TODO: chat */
+                                  },
+                                )
+                              : null,
+                          actions: _actions(e),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                     ],
-                    if (rows.isEmpty &&
-                        page != null &&
-                        page.error == null &&
-                        (page.loading || !page.loaded))
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 40),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (rows.isEmpty && page?.error != null) ...[
-                      _EmptyBox(page!.error!),
-                      TextButton(
-                        onPressed: _load,
-                        child: const Text('Try again'),
-                      ),
-                    ] else if (rows.isEmpty)
-                      _EmptyBox(_emptyText()),
-                    for (final e in rows) ...[
-                      _InboxCard(
-                        entry: e,
-                        activity: _activity(e),
-                        onShortlist: () => _toggleShortlist(e.person),
-                        middle: _section == InboxSection.contacts && _received
-                            ? _PhoneBox(
-                                phone: e.phone ?? '',
-                                onCall: () {/* TODO: call */},
-                                onChat: () {/* TODO: chat */},
-                              )
-                            : null,
-                        actions: _actions(e),
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                  ],
-                ),
+                  ),
                 ),
               ),
             ],
@@ -628,11 +588,7 @@ class _InboxScreenState extends State<InboxScreen> {
 
   // ── Hero summary per view ────────────────────────────────────────────────
   Widget _hero() {
-    const statuses = [
-      InboxStatus.pending,
-      InboxStatus.accepted,
-      InboxStatus.declined,
-    ];
+    const statuses = [InboxStatus.pending, InboxStatus.accepted, InboxStatus.declined];
     final counts = [
       ('Pending', _statusCount(InboxStatus.pending)),
       ('Accepted', _statusCount(InboxStatus.accepted)),
@@ -648,9 +604,7 @@ class _InboxScreenState extends State<InboxScreen> {
           title: _received
               ? '$n ${n == 1 ? 'person is' : 'people are'} interested'
               : "You've sent $n ${n == 1 ? 'interest' : 'interests'}",
-          subtitle: _received
-              ? 'Respond to keep the conversation going'
-              : "We'll let you know as soon as they reply",
+          subtitle: _received ? 'Respond to keep the conversation going' : "We'll let you know as soon as they reply",
           counts: counts,
           // Tap a tile to filter by that status; tap it again to show all.
           selected: _status == null ? null : statuses.indexOf(_status!),
@@ -676,18 +630,14 @@ class _InboxScreenState extends State<InboxScreen> {
           title: _received
               ? '$n ${n == 1 ? 'person' : 'people'} shortlisted you'
               : "You've shortlisted $n ${n == 1 ? 'profile' : 'profiles'}",
-          subtitle: _received
-              ? "You're on their favourite list!"
-              : 'Your saved favourites, in one place',
+          subtitle: _received ? "You're on their favourite list!" : 'Your saved favourites, in one place',
         );
       case InboxSection.contacts:
         final used = _data.contactViewsUsed, total = _data.contactViewsTotal;
         return _Hero(
           icon: Icons.call_rounded,
           iconName: 'call',
-          title: _received
-              ? "Numbers you've viewed"
-              : '$n ${n == 1 ? 'member' : 'members'} viewed your number',
+          title: _received ? "Numbers you've viewed" : '$n ${n == 1 ? 'member' : 'members'} viewed your number',
           subtitle: _received
               ? "Call or message the families you've connected with"
               : 'They may call you soon. Keep your phone handy!',
@@ -696,13 +646,14 @@ class _InboxScreenState extends State<InboxScreen> {
                   used: used,
                   total: total,
                   packageName: _data.packageName,
-                  onGetMore: () {/* TODO: open subscription */},
+                  onGetMore: () {
+                    /* TODO: open subscription */
+                  },
                 )
               : null,
         );
     }
   }
-
 
   String _emptyText() {
     final dir = _received ? 'received' : 'sent';
@@ -712,13 +663,9 @@ class _InboxScreenState extends State<InboxScreen> {
       case InboxSection.requests:
         return 'No $dir ${_kind.label} requests.';
       case InboxSection.shortlisted:
-        return _received
-            ? 'No one has shortlisted you yet.'
-            : 'No shortlisted profiles in this period.';
+        return _received ? 'No one has shortlisted you yet.' : 'No shortlisted profiles in this period.';
       case InboxSection.contacts:
-        return _received
-            ? 'You have not viewed any contact numbers yet.'
-            : 'No one has viewed your number yet.';
+        return _received ? 'You have not viewed any contact numbers yet.' : 'No one has viewed your number yet.';
     }
   }
 
@@ -729,34 +676,26 @@ class _InboxScreenState extends State<InboxScreen> {
         return (
           Icons.favorite_border_rounded,
           'heart',
-          _received
-              ? 'Sent you interest · ${e.when}'
-              : 'You sent interest · ${e.when}'
+          _received ? 'Sent you interest · ${e.when}' : 'You sent interest · ${e.when}',
         );
       case InboxSection.requests:
         final k = e.kind!;
         return (
           k.icon,
           k.label.toLowerCase(),
-          _received
-              ? 'Asked to see your ${k.noun} · ${e.when}'
-              : 'You asked to see their ${k.noun} · ${e.when}'
+          _received ? 'Asked to see your ${k.noun} · ${e.when}' : 'You asked to see their ${k.noun} · ${e.when}',
         );
       case InboxSection.shortlisted:
         return (
           Icons.star_border_rounded,
           'star',
-          _received
-              ? 'Shortlisted you · ${e.when}'
-              : 'You shortlisted · ${e.when}'
+          _received ? 'Shortlisted you · ${e.when}' : 'You shortlisted · ${e.when}',
         );
       case InboxSection.contacts:
         return (
           Icons.visibility_outlined,
           'eye',
-          _received
-              ? 'You viewed this number · ${e.when}'
-              : 'Viewed your number · ${e.when}'
+          _received ? 'You viewed this number · ${e.when}' : 'Viewed your number · ${e.when}',
         );
     }
   }
@@ -766,10 +705,8 @@ class _InboxScreenState extends State<InboxScreen> {
     final p = e.person;
     final sentInterest = _interestSentTo.contains(p);
     Widget sendInterestBtn() => sentInterest
-        ? _statusPill(
-            'Awaiting Response', Icons.schedule_rounded, _Tone.waiting)
-        : _primary('Send Interest', Icons.send_rounded,
-            () => _sendInterest(p));
+        ? _statusPill('Awaiting Response', Icons.schedule_rounded, _Tone.waiting)
+        : _primary('Send Interest', Icons.send_rounded, () => _sendInterest(p));
 
     switch (_section) {
       // Interests
@@ -777,34 +714,28 @@ class _InboxScreenState extends State<InboxScreen> {
         final i = e.api;
         if (i == null) return null;
         if (_feed.isBusy(i)) {
-          return _statusPill(
-              'Updating…', Icons.hourglass_top_rounded, _Tone.waiting);
+          return _statusPill('Updating…', Icons.hourglass_top_rounded, _Tone.waiting);
         }
         switch (e.status) {
           case InboxStatus.pending:
             if (_received) {
               return i.canRespond
                   ? _pair(
-                      _outline('Decline', Icons.close_rounded,
-                          () => _declineInterest(i)),
-                      _primary('Accept', Icons.check_rounded,
-                          () => _acceptInterest(i)),
+                      _outline('Decline', Icons.close_rounded, () => _declineInterest(i)),
+                      _primary('Accept', Icons.check_rounded, () => _acceptInterest(i)),
                     )
                   : _statusPill('Pending', Icons.schedule_rounded, _Tone.waiting);
             }
             // Withdraw lives in Manage Interest only.
-            return _statusPill(
-                'Awaiting response', Icons.schedule_rounded, _Tone.waiting);
+            return _statusPill('Awaiting response', Icons.schedule_rounded, _Tone.waiting);
           case InboxStatus.accepted:
             return _pair(
               _statusPill('Accepted', Icons.check_rounded, _Tone.ok),
-              _cream('Chat now', Icons.chat_bubble_outline_rounded,
-                  () => openChatWith(context, activityPersonOf(i))),
+              _cream('Chat now', Icons.chat_bubble_outline_rounded, () => openChatWith(context, activityPersonOf(i))),
             );
           case InboxStatus.declined:
             return _received && i.canRespond
-                ? _statusWithLink(
-                    'Declined', 'Accept', () => _acceptInterest(i))
+                ? _statusWithLink('Declined', 'Accept', () => _acceptInterest(i))
                 : _statusPill('Declined', Icons.close_rounded, _Tone.bad);
         }
 
@@ -814,49 +745,37 @@ class _InboxScreenState extends State<InboxScreen> {
         final r = e.request;
         if (r == null) return null;
         if (_rFeed.isBusy(r)) {
-          return _statusPill(
-              'Updating…', Icons.hourglass_top_rounded, _Tone.waiting);
+          return _statusPill('Updating…', Icons.hourglass_top_rounded, _Tone.waiting);
         }
         switch (e.status) {
           case InboxStatus.pending:
             if (_received) {
               return r.canRespond
                   ? _pair(
-                      _outline('Decline', Icons.close_rounded,
-                          () => _declineRequest(r)),
-                      _primary('Approve', Icons.check_rounded,
-                          () => _approveRequest(r, k)),
+                      _outline('Decline', Icons.close_rounded, () => _declineRequest(r)),
+                      _primary('Approve', Icons.check_rounded, () => _approveRequest(r, k)),
                     )
-                  : _statusPill(
-                      'Pending', Icons.schedule_rounded, _Tone.waiting);
+                  : _statusPill('Pending', Icons.schedule_rounded, _Tone.waiting);
             }
-            final waiting = _statusPill(
-                'Awaiting response', Icons.schedule_rounded, _Tone.waiting);
+            final waiting = _statusPill('Awaiting response', Icons.schedule_rounded, _Tone.waiting);
             return r.canWithdraw
-                ? _pair(
-                    waiting,
-                    _outline('Withdraw', Icons.undo_rounded,
-                        () => _withdrawRequest(r, k)),
-                  )
+                ? _pair(waiting, _outline('Withdraw', Icons.undo_rounded, () => _withdrawRequest(r, k)))
                 : waiting;
           case InboxStatus.accepted:
             if (_received) {
               return r.canRespond
-                  ? _statusWithLink('${k.label} shared', 'Revoke access',
-                      () => _revokeRequest(r, k),
-                      tone: _Tone.ok)
-                  : _statusPill(
-                      '${k.label} shared', Icons.check_rounded, _Tone.ok);
+                  ? _statusWithLink('${k.label} shared', 'Revoke access', () => _revokeRequest(r, k), tone: _Tone.ok)
+                  : _statusPill('${k.label} shared', Icons.check_rounded, _Tone.ok);
             }
             return _pair(
               _statusPill('Approved', Icons.check_rounded, _Tone.ok),
-              _primary('View ${k.noun}', Icons.visibility_outlined,
-                  () {/* TODO: open */}),
+              _primary('View ${k.noun}', Icons.visibility_outlined, () {
+                /* TODO: open */
+              }),
             );
           case InboxStatus.declined:
             final declined = _received && r.canRespond
-                ? _statusWithLink(
-                    'Declined', 'Approve', () => _approveRequest(r, k))
+                ? _statusWithLink('Declined', 'Approve', () => _approveRequest(r, k))
                 : _statusPill('Declined', Icons.close_rounded, _Tone.bad);
             if (!canDeleteDeclinedRequest(r)) return declined;
             return Column(
@@ -864,8 +783,7 @@ class _InboxScreenState extends State<InboxScreen> {
               children: [
                 declined,
                 const SizedBox(height: 8),
-                _outline('Delete', Icons.delete_outline_rounded,
-                    () => _deleteDeclinedRequest(r)),
+                _outline('Delete', Icons.delete_outline_rounded, () => _deleteDeclinedRequest(r)),
               ],
             );
         }
@@ -876,14 +794,15 @@ class _InboxScreenState extends State<InboxScreen> {
             ? _pair(
                 p.shortlisted
                     ? _statusPill('Shortlisted', Icons.favorite_rounded, _Tone.ok)
-                    : _outline('Shortlist back', Icons.favorite_border_rounded,
-                        () => _toggleShortlist(p)),
+                    : _outline('Shortlist back', Icons.favorite_border_rounded, () => _toggleShortlist(p)),
                 sendInterestBtn(),
               )
             : _pair(
-                _outline('Remove', Icons.close_rounded,
-                    () => _removeFrom(_data.shortlistedByMe, e,
-                        'Removed from your shortlist')),
+                _outline(
+                  'Remove',
+                  Icons.close_rounded,
+                  () => _removeFrom(_data.shortlistedByMe, e, 'Removed from your shortlist'),
+                ),
                 sendInterestBtn(),
               );
 
@@ -894,42 +813,38 @@ class _InboxScreenState extends State<InboxScreen> {
   }
 
   Widget _pair(Widget a, Widget b) => Row(
-        children: [
-          Expanded(child: a),
-          const SizedBox(width: 8),
-          Expanded(child: b),
-        ],
-      );
+    children: [
+      Expanded(child: a),
+      const SizedBox(width: 8),
+      Expanded(child: b),
+    ],
+  );
 
-  Widget _primary(String label, IconData icon, VoidCallback onTap) =>
-      PillButton(
-        label: label,
-        icon: matchIcon(icon, label.toLowerCase(), size: 17, color: Colors.white),
-        foreground: Colors.white,
-        gradient: kTealGradient,
-        onTap: onTap,
-      );
+  Widget _primary(String label, IconData icon, VoidCallback onTap) => PillButton(
+    label: label,
+    icon: matchIcon(icon, label.toLowerCase(), size: 17, color: Colors.white),
+    foreground: Colors.white,
+    gradient: kTealGradient,
+    onTap: onTap,
+  );
 
-  Widget _outline(String label, IconData icon, VoidCallback onTap) =>
-      PillButton(
-        label: label,
-        icon: matchIcon(icon, label.toLowerCase(),
-            size: 17, color: AppColors.navy),
-        foreground: AppColors.navy,
-        background: Colors.white,
-        borderColor: AppColors.fieldBorder,
-        onTap: onTap,
-      );
+  Widget _outline(String label, IconData icon, VoidCallback onTap) => PillButton(
+    label: label,
+    icon: matchIcon(icon, label.toLowerCase(), size: 17, color: AppColors.navy),
+    foreground: AppColors.navy,
+    background: Colors.white,
+    borderColor: AppColors.fieldBorder,
+    onTap: onTap,
+  );
 
   Widget _cream(String label, IconData icon, VoidCallback onTap) => PillButton(
-        label: label,
-        icon: matchIcon(icon, 'chat', size: 17, color: AppColors.goldDark),
-        foreground: AppColors.goldDark,
-        gradient:
-            const LinearGradient(colors: [AppColors.loginA, AppColors.loginB]),
-        borderColor: AppColors.goldBorder,
-        onTap: onTap,
-      );
+    label: label,
+    icon: matchIcon(icon, 'chat', size: 17, color: AppColors.goldDark),
+    foreground: AppColors.goldDark,
+    gradient: const LinearGradient(colors: [AppColors.loginA, AppColors.loginB]),
+    borderColor: AppColors.goldBorder,
+    onTap: onTap,
+  );
 
   Widget _statusPill(String label, IconData icon, _Tone tone) {
     final (bg, fg) = tone.colors;
@@ -942,30 +857,23 @@ class _InboxScreenState extends State<InboxScreen> {
     );
   }
 
-  Widget _statusWithLink(String label, String link, VoidCallback onTap,
-      {_Tone tone = _Tone.bad}) {
+  Widget _statusWithLink(String label, String link, VoidCallback onTap, {_Tone tone = _Tone.bad}) {
     final (bg, fg) = tone.colors;
     return Row(
       children: [
         Container(
           height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(999),
-          ),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              matchIcon(
-                  tone == _Tone.ok ? Icons.check_rounded : Icons.close_rounded,
-                  'status',
-                  size: 15,
-                  color: fg),
+              matchIcon(tone == _Tone.ok ? Icons.check_rounded : Icons.close_rounded, 'status', size: 15, color: fg),
               const SizedBox(width: 4),
-              Text(label,
-                  style: TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
+              Text(
+                label,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg),
+              ),
             ],
           ),
         ),
@@ -973,9 +881,7 @@ class _InboxScreenState extends State<InboxScreen> {
         TextButton(
           onPressed: onTap,
           style: TextButton.styleFrom(foregroundColor: AppColors.link),
-          child: Text(link,
-              style:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          child: Text(link, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
         ),
       ],
     );
@@ -988,24 +894,17 @@ enum _Tone {
   waiting;
 
   (Color, Color) get colors => switch (this) {
-        _Tone.ok => (
-            AppColors.verified.withValues(alpha: 0.12),
-            AppColors.verified
-          ),
-        _Tone.bad => (AppColors.coral.withValues(alpha: 0.1), AppColors.coral),
-        _Tone.waiting => (AppColors.toggleBg, AppColors.goldDark),
-      };
+    _Tone.ok => (AppColors.verified.withValues(alpha: 0.12), AppColors.verified),
+    _Tone.bad => (AppColors.coral.withValues(alpha: 0.1), AppColors.coral),
+    _Tone.waiting => (AppColors.toggleBg, AppColors.goldDark),
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Pieces
 // ─────────────────────────────────────────────────────────────────────────────
 class _Segmented extends StatelessWidget {
-  const _Segmented({
-    required this.labels,
-    required this.index,
-    required this.onPick,
-  });
+  const _Segmented({required this.labels, required this.index, required this.onPick});
 
   final List<String> labels;
   final int index;
@@ -1015,10 +914,7 @@ class _Segmented extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.blueTint,
-        borderRadius: BorderRadius.circular(999),
-      ),
+      decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(999)),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
@@ -1041,11 +937,8 @@ class _Segmented extends StatelessWidget {
                           labels[i],
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight:
-                                i == index ? FontWeight.w700 : FontWeight.w600,
-                            color: i == index
-                                ? AppColors.navy
-                                : AppColors.textMuted,
+                            fontWeight: i == index ? FontWeight.w700 : FontWeight.w600,
+                            color: i == index ? AppColors.navy : AppColors.textMuted,
                           ),
                         ),
                       ),
@@ -1095,18 +988,13 @@ class _Hero extends StatelessWidget {
       decoration: BoxDecoration(
         color: sel ? Colors.white : Colors.white.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-            color: sel ? Colors.white : Colors.white.withValues(alpha: 0.22)),
+        border: Border.all(color: sel ? Colors.white : Colors.white.withValues(alpha: 0.22)),
       ),
       child: Column(
         children: [
           Text(
             '$value',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: fg,
-            ),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: fg),
           ),
           Text(
             label,
@@ -1124,11 +1012,7 @@ class _Hero extends StatelessWidget {
       button: true,
       selected: sel,
       label: '$label requests, $value',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onPick!(sel ? null : i),
-        child: tile,
-      ),
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onPick!(sel ? null : i), child: tile),
     );
   }
 
@@ -1153,12 +1037,8 @@ class _Hero extends StatelessWidget {
                 width: 44,
                 height: 44,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.sparkleGold,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: matchIcon(icon, iconName,
-                    size: 22, color: AppColors.goldDark),
+                decoration: BoxDecoration(color: AppColors.sparkleGold, borderRadius: BorderRadius.circular(12)),
+                child: matchIcon(icon, iconName, size: 22, color: AppColors.goldDark),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1167,20 +1047,10 @@ class _Hero extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: Colors.white.withValues(alpha: 0.85),
-                      ),
-                    ),
+                    Text(subtitle, style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.85))),
                   ],
                 ),
               ),
@@ -1197,10 +1067,7 @@ class _Hero extends StatelessWidget {
               ],
             ),
           ],
-          if (footer != null) ...[
-            const SizedBox(height: 14),
-            footer!,
-          ],
+          if (footer != null) ...[const SizedBox(height: 14), footer!],
         ],
       ),
     );
@@ -1237,20 +1104,12 @@ class _ContactViewsMeter extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Contact views used · $packageName',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white),
                 ),
               ),
               Text(
                 '$used of $total',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.marigoldY,
-                ),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.marigoldY),
               ),
             ],
           ),
@@ -1261,16 +1120,12 @@ class _ContactViewsMeter extends StatelessWidget {
               value: total == 0 ? 0 : used / total,
               minHeight: 6,
               backgroundColor: Colors.white.withValues(alpha: 0.2),
-              valueColor:
-                  const AlwaysStoppedAnimation(AppColors.marigoldO),
+              valueColor: const AlwaysStoppedAnimation(AppColors.marigoldO),
             ),
           ),
           TextButton(
             onPressed: onGetMore,
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              foregroundColor: AppColors.marigoldY,
-            ),
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: AppColors.marigoldY),
             child: const Text(
               'Get more contact views',
               style: TextStyle(
@@ -1288,11 +1143,7 @@ class _ContactViewsMeter extends StatelessWidget {
 }
 
 class _KindGrid extends StatelessWidget {
-  const _KindGrid({
-    required this.current,
-    required this.counts,
-    required this.onPick,
-  });
+  const _KindGrid({required this.current, required this.counts, required this.onPick});
 
   final RequestKind current;
   final Map<RequestKind, int> counts;
@@ -1308,8 +1159,7 @@ class _KindGrid extends StatelessWidget {
           color: sel ? AppColors.tealMid : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: BorderSide(
-                color: sel ? AppColors.tealMid : AppColors.fieldBorder),
+            side: BorderSide(color: sel ? AppColors.tealMid : AppColors.fieldBorder),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
@@ -1323,11 +1173,7 @@ class _KindGrid extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text(
                     '${k.label} (${counts[k] ?? 0})',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: fg,
-                    ),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: fg),
                   ),
                 ],
               ),
@@ -1372,12 +1218,7 @@ class _HistoryDropdown extends StatelessWidget {
           height: 32,
           child: Text(
             'SHORTLISTED HISTORY',
-            style: TextStyle(
-              fontSize: 11,
-              letterSpacing: 0.6,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textMuted,
-            ),
+            style: TextStyle(fontSize: 11, letterSpacing: 0.6, fontWeight: FontWeight.w700, color: AppColors.textMuted),
           ),
         ),
         for (final h in HistoryRange.values)
@@ -1390,15 +1231,12 @@ class _HistoryDropdown extends StatelessWidget {
                     h.label,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight:
-                          h == value ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: h == value ? FontWeight.w700 : FontWeight.w500,
                       color: h == value ? AppColors.tealMid : AppColors.navy,
                     ),
                   ),
                 ),
-                if (h == value)
-                  matchIcon(Icons.check_rounded, 'check',
-                      size: 18, color: AppColors.tealMid),
+                if (h == value) matchIcon(Icons.check_rounded, 'check', size: 18, color: AppColors.tealMid),
               ],
             ),
           ),
@@ -1407,28 +1245,21 @@ class _HistoryDropdown extends StatelessWidget {
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              colors: [AppColors.loginA, AppColors.loginB]),
+          gradient: const LinearGradient(colors: [AppColors.loginA, AppColors.loginB]),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: AppColors.goldBorder),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            matchIcon(Icons.history_rounded, 'history',
-                size: 17, color: AppColors.goldDark),
+            matchIcon(Icons.history_rounded, 'history', size: 17, color: AppColors.goldDark),
             const SizedBox(width: 6),
             Text(
               value.label,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.goldDark,
-              ),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.goldDark),
             ),
             const SizedBox(width: 2),
-            matchIcon(Icons.keyboard_arrow_down_rounded, 'arrow_down',
-                size: 18, color: AppColors.goldDark),
+            matchIcon(Icons.keyboard_arrow_down_rounded, 'arrow_down', size: 18, color: AppColors.goldDark),
           ],
         ),
       ),
@@ -1437,13 +1268,7 @@ class _HistoryDropdown extends StatelessWidget {
 }
 
 class _InboxCard extends StatelessWidget {
-  const _InboxCard({
-    required this.entry,
-    required this.activity,
-    required this.onShortlist,
-    this.middle,
-    this.actions,
-  });
+  const _InboxCard({required this.entry, required this.activity, required this.onShortlist, this.middle, this.actions});
 
   final InboxEntry entry;
   final (IconData, String, String)? activity;
@@ -1462,7 +1287,9 @@ class _InboxCard extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () {/* TODO: open profile */},
+          onTap: () {
+            /* TODO: open profile */
+          },
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
@@ -1476,10 +1303,7 @@ class _InboxCard extends StatelessWidget {
                     Expanded(child: _details(p)),
                   ],
                 ),
-                if (middle != null) ...[
-                  const SizedBox(height: 12),
-                  middle!,
-                ],
+                if (middle != null) ...[const SizedBox(height: 12), middle!],
                 if (actions != null) ...[
                   const SizedBox(height: 12),
                   actions!,
@@ -1498,8 +1322,7 @@ class _InboxCard extends StatelessWidget {
   }
 
   Widget _details(InboxPerson p) {
-    const detail =
-        TextStyle(fontSize: 13, height: 1.4, color: AppColors.navy);
+    const detail = TextStyle(fontSize: 13, height: 1.4, color: AppColors.navy);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1514,25 +1337,17 @@ class _InboxCard extends StatelessWidget {
                 p.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.navy,
-                ),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.navy),
               ),
             ),
             if (p.nameHidden) ...[
               const SizedBox(width: 4),
               Semantics(
                 label: 'Name hidden',
-                child: matchIcon(Icons.visibility_off_outlined, 'eye_off',
-                    size: 15, color: AppColors.coral),
+                child: matchIcon(Icons.visibility_off_outlined, 'eye_off', size: 15, color: AppColors.coral),
               ),
             ],
-            if (p.online) ...[
-              const SizedBox(width: 6),
-              const OnlineBadge(),
-            ],
+            if (p.online) ...[const SizedBox(width: 6), const OnlineBadge()],
           ],
         ),
         const SizedBox(height: 2),
@@ -1547,10 +1362,7 @@ class _InboxCard extends StatelessWidget {
         Text(p.line2, style: detail),
         Text(p.line3, style: detail),
         // In the contact "By You" view the activity sits under the phone box.
-        if (activity != null && middle == null) ...[
-          const SizedBox(height: 6),
-          _activityLine(),
-        ],
+        if (activity != null && middle == null) ...[const SizedBox(height: 6), _activityLine()],
       ],
     );
   }
@@ -1565,11 +1377,7 @@ class _InboxCard extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: muted ? FontWeight.w500 : FontWeight.w600,
-              color: color,
-            ),
+            style: TextStyle(fontSize: 12, fontWeight: muted ? FontWeight.w500 : FontWeight.w600, color: color),
           ),
         ),
       ],
@@ -1596,7 +1404,11 @@ class _SmallPhoto extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (p.photoUrl != null)
-              Image.network(p.photoUrl!, fit: BoxFit.cover)
+              Image.network(
+                p.photoUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const CustomPaint(painter: AvatarPainter()),
+              )
             else
               const CustomPaint(painter: AvatarPainter()),
             Positioned(
@@ -1616,13 +1428,10 @@ class _SmallPhoto extends StatelessWidget {
                       height: 30,
                       child: Center(
                         child: matchIcon(
-                          p.shortlisted
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
+                          p.shortlisted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                           p.shortlisted ? 'heart_filled' : 'heart',
                           size: 16,
-                          color:
-                              p.shortlisted ? AppColors.coral : AppColors.navy,
+                          color: p.shortlisted ? AppColors.coral : AppColors.navy,
                         ),
                       ),
                     ),
@@ -1650,27 +1459,21 @@ class _SmallPhoto extends StatelessWidget {
                 right: 5,
                 bottom: 5,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
                   decoration: BoxDecoration(
                     color: AppColors.navy.withValues(alpha: 0.8),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
                     children: [
-                      matchIcon(Icons.camera_alt_outlined, 'camera',
-                          size: 11, color: Colors.white),
+                      matchIcon(Icons.camera_alt_outlined, 'camera', size: 11, color: Colors.white),
                       const SizedBox(width: 3),
                       const Expanded(
                         child: Text(
                           'Awaiting Response',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
+                          style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: Colors.white),
                         ),
                       ),
                     ],
@@ -1685,11 +1488,7 @@ class _SmallPhoto extends StatelessWidget {
 }
 
 class _PhoneBox extends StatelessWidget {
-  const _PhoneBox({
-    required this.phone,
-    required this.onCall,
-    required this.onChat,
-  });
+  const _PhoneBox({required this.phone, required this.onCall, required this.onChat});
 
   final String phone;
   final VoidCallback onCall;
@@ -1706,33 +1505,26 @@ class _PhoneBox extends StatelessWidget {
       ),
       child: Row(
         children: [
-          matchIcon(Icons.call_outlined, 'call',
-              size: 18, color: AppColors.verified),
+          matchIcon(Icons.call_outlined, 'call', size: 18, color: AppColors.verified),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               phone,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.navy,
-              ),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.navy),
             ),
           ),
           CircleIconButton(
             tooltip: 'Call',
             size: 40,
             background: AppColors.tealMid,
-            icon: matchIcon(Icons.call_rounded, 'call',
-                size: 18, color: Colors.white),
+            icon: matchIcon(Icons.call_rounded, 'call', size: 18, color: Colors.white),
             onTap: onCall,
           ),
           const SizedBox(width: 8),
           CircleIconButton(
             tooltip: 'Message',
             size: 40,
-            icon: matchIcon(Icons.chat_bubble_outline_rounded, 'chat',
-                size: 18, color: AppColors.goldDark),
+            icon: matchIcon(Icons.chat_bubble_outline_rounded, 'chat', size: 18, color: AppColors.goldDark),
             onTap: onChat,
           ),
         ],

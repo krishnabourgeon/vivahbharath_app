@@ -2,15 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:vivahbharath_app/model/delete_reasons_model.dart';
+import 'package:vivahbharath_app/provider/manage_account_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
+import 'package:vivahbharath_app/view/onboarding_screen.dart';
 
 
 /// Where the forgot-password verification code is sent.
 enum OtpChannel { mobile, email }
 
-/// Sample contact details — replace with the logged-in user's data from your API.
+// /// Sample contact details — replace with the logged-in user's data from your API.
 const kSampleAccountPhone = '+91 98765 40416';
 const kSampleAccountEmail = 'ahvivah.user@gmail.com';
 
@@ -22,39 +26,25 @@ class ManageAccountScreen extends StatefulWidget {
     this.showBottomNav = true,
     this.phone = kSampleAccountPhone,
     this.email = kSampleAccountEmail,
-    this.onPasswordChanged,
     this.onDeleteAccount,
     this.onHideProfile,
     this.onForgotPassword,
-    this.onSendOtp,
-    this.onVerifyOtp,
-    this.onResetPassword,
   });
 
   /// Account mobile number / email. Shown masked in the forgot-password flow.
   /// Pass null to hide that option.
+  /// Change password and the forgot-current-password OTP flow call the APIs
+  /// through [ManageAccountProvider].
   final String? phone;
   final String? email;
-
-  /// Send a 4-digit code to [channel]. TODO: call your API. Throw to show an error.
-  final Future<void> Function(OtpChannel channel)? onSendOtp;
-
-  /// Check the code. Return false (or throw) if it is wrong. TODO: call your API.
-  final Future<bool> Function(OtpChannel channel, String code)? onVerifyOtp;
-
-  /// Set the new password after OTP verification. TODO: call your API.
-  final Future<void> Function(OtpChannel channel, String code, String next)?
-      onResetPassword;
 
   /// 0 = Change Password, 1 = Delete Account.
   final int initialTab;
   final bool showBottomNav;
 
-  /// Called with (current, new). TODO: call your API.
-  final Future<void> Function(String current, String next)? onPasswordChanged;
-
-  /// Called with (password, reason). TODO: call your API, then log out.
-  final Future<void> Function(String password, String? reason)? onDeleteAccount;
+  /// Called after the account was deleted via the API and the session was
+  /// cleared. Defaults to going to the welcome screen.
+  final VoidCallback? onDeleteAccount;
   final VoidCallback? onHideProfile;
 
   /// Optional: notified when the user opens the forgot-password flow.
@@ -124,14 +114,10 @@ class _ManageAccountScreenState extends State<ManageAccountScreen> {
                     ? _ChangePassword(
                         phone: widget.phone,
                         email: widget.email,
-                        onSubmit: widget.onPasswordChanged,
                         onForgot: widget.onForgotPassword,
-                        onSendOtp: widget.onSendOtp,
-                        onVerifyOtp: widget.onVerifyOtp,
-                        onReset: widget.onResetPassword,
                       )
                     : _DeleteAccount(
-                        onDelete: widget.onDeleteAccount,
+                        onDeleted: widget.onDeleteAccount,
                         onHide: widget.onHideProfile,
                       ),
               ),
@@ -181,20 +167,11 @@ class _ChangePassword extends StatefulWidget {
   const _ChangePassword({
     this.phone,
     this.email,
-    this.onSubmit,
     this.onForgot,
-    this.onSendOtp,
-    this.onVerifyOtp,
-    this.onReset,
   });
   final String? phone;
   final String? email;
-  final Future<void> Function(String current, String next)? onSubmit;
   final VoidCallback? onForgot;
-  final Future<void> Function(OtpChannel channel)? onSendOtp;
-  final Future<bool> Function(OtpChannel channel, String code)? onVerifyOtp;
-  final Future<void> Function(OtpChannel channel, String code, String next)?
-      onReset;
 
   @override
   State<_ChangePassword> createState() => _ChangePasswordState();
@@ -241,13 +218,30 @@ class _ChangePasswordState extends State<_ChangePassword> {
     super.dispose();
   }
 
+  ManageAccountProvider get _provider => context.read<ManageAccountProvider>();
+
+  void _showSnack(String message, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: error ? AppColors.coral : AppColors.navy,
+      content: Text(message),
+    ));
+  }
+
   // ── Forgot-password / OTP flow ──
-  String get _destination => _channel == OtpChannel.mobile
-      ? _maskPhone(widget.phone ?? '')
-      : _maskEmail(widget.email ?? '');
+  /// Prefers the destination returned by send-otp, else masks the local value.
+  String get _destination {
+    final sent = _provider.forgotCurrentPasswordSendOtpModel?.data;
+    // data is null when the server reply had no "data" object.
+    if (sent != null && sent.destination.isNotEmpty) return sent.destination;
+    return _channel == OtpChannel.mobile
+        ? _maskPhone(widget.phone ?? '')
+        : _maskEmail(widget.email ?? '');
+  }
 
   void _openForgot() {
     widget.onForgot?.call();
+    _provider.resetForgotFlow();
     setState(() {
       _step = _Step.choose;
       _current.clear();
@@ -258,6 +252,7 @@ class _ChangePasswordState extends State<_ChangePassword> {
   void _cancelForgot() {
     _timer?.cancel();
     _otp.clear();
+    _provider.resetForgotFlow();
     setState(() {
       _step = _Step.password;
       _otpError = null;
@@ -281,21 +276,22 @@ class _ChangePasswordState extends State<_ChangePassword> {
       _sending = true;
       _otpError = null;
     });
-    try {
-      await widget.onSendOtp?.call(_channel);
-      if (!mounted) return;
+    final provider = _provider;
+    final ok = await provider.forgotCurrentPasswordSendOtp(_channel.name);
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (ok) {
       _otp.clear();
       setState(() => _step = _Step.code);
       _startTimer();
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.coral,
-        content: Text("Couldn't send the code. Please try again."),
-      ));
-    } finally {
-      if (mounted) setState(() => _sending = false);
+      final msg = provider.forgotCurrentPasswordSendOtpModel?.message;
+      if (msg != null && msg.isNotEmpty) _showSnack(msg);
+    } else {
+      _showSnack(
+        provider.forgotCurrentPasswordSendOtpError ??
+            "Couldn't send the code. Please try again.",
+        error: true,
+      );
     }
   }
 
@@ -303,12 +299,9 @@ class _ChangePasswordState extends State<_ChangePassword> {
     if (_otp.text.length != 4 || _verifying) return;
     FocusScope.of(context).unfocus();
     setState(() => _verifying = true);
-    bool ok;
-    try {
-      ok = await widget.onVerifyOtp?.call(_channel, _otp.text) ?? true;
-    } catch (_) {
-      ok = false;
-    }
+    final provider = _provider;
+    final ok = await provider.forgotcurrentPasswordVerifyOtp(_otp.text) &&
+        (provider.otpToken?.isNotEmpty ?? false);
     if (!mounted) return;
     setState(() {
       _verifying = false;
@@ -316,55 +309,69 @@ class _ChangePasswordState extends State<_ChangePassword> {
         _timer?.cancel();
         _step = _Step.verified;
       } else {
-        _otpError = 'That code is incorrect. Please try again.';
+        _otpError = provider.forgotCurrentPasswordVerifyOtpError ??
+            'That code is incorrect. Please try again.';
       }
     });
   }
 
   String get _n => _next.text;
+  /// The only rule for a new password: at least 8 characters.
   bool get _len => _n.length >= 8;
-  bool get _upper => RegExp(r'[A-Z]').hasMatch(_n);
-  bool get _num => RegExp(r'\d').hasMatch(_n);
-  bool get _special => RegExp(r'[^A-Za-z0-9]').hasMatch(_n);
-  bool get _strong => _len && _upper && _num && _special;
   bool get _matches => _confirm.text.isNotEmpty && _confirm.text == _n;
   bool get _identityOk => _step == _Step.verified ||
       (_step == _Step.password && _current.text.isNotEmpty);
-  bool get _valid => _identityOk && _strong && _matches;
 
   Future<void> _submit() async {
     setState(() => _tried = true);
     if (_step == _Step.choose || _step == _Step.code) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.navy,
-        content: Text('Verify the code first to set a new password'),
-      ));
+      _showSnack('Verify the code first to set a new password');
       return;
     }
-    if (!_valid) return;
+    if (!_identityOk) {
+      _showSnack('Enter your current password', error: true);
+      return;
+    }
+    if (!_len) {
+      _showSnack('New password must be at least 8 characters', error: true);
+      return;
+    }
+    if (!_matches) {
+      _showSnack("Passwords don't match", error: true);
+      return;
+    }
+    FocusScope.of(context).unfocus();
     setState(() => _busy = true);
-    try {
-      if (_step == _Step.verified) {
-        await widget.onReset?.call(_channel, _otp.text, _n);
-      } else {
-        await widget.onSubmit?.call(_current.text, _n);
-      }
-      if (!mounted) return;
-      _current.clear();
-      _next.clear();
-      _confirm.clear();
-      _otp.clear();
+    final provider = _provider;
+    final viaOtp = _step == _Step.verified;
+    final ok = await provider.changePasswordOtp(
+      otptoken: viaOtp ? provider.otpToken : null,
+      currentpassword: viaOtp ? null : _current.text,
+      password: _n,
+      passwordconfirmation: _confirm.text,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!ok) {
+      _showSnack(
+        provider.changePasswordOtpError ??
+            'Could not change the password. Please try again',
+        error: true,
+      );
+      return;
+    }
+    _timer?.cancel();
+    _current.clear();
+    _next.clear();
+    _confirm.clear();
+    _otp.clear();
+    setState(() {
       _tried = false;
       _step = _Step.password;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.navy,
-        content: Text('Password updated'),
-      ));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+      _secondsLeft = 0;
+    });
+    final msg = provider.changePasswordOtpModel?.message;
+    _showSnack(msg != null && msg.isNotEmpty ? msg : 'Password updated');
   }
 
   Widget _identitySection() {
@@ -593,7 +600,7 @@ class _ChangePasswordState extends State<_ChangePassword> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Minimum 8 characters, including an uppercase letter, a number and a special character',
+              'Minimum 8 characters',
               style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
             ),
             const SizedBox(height: 16),
@@ -603,14 +610,15 @@ class _ChangePasswordState extends State<_ChangePassword> {
               alignment: Alignment.topCenter,
               child: _identitySection(),
             ),
-            PasswordField(label: 'New Password', controller: _next),
+            PasswordField(
+              label: 'New Password',
+              controller: _next,
+              error: _tried && !_len
+                  ? 'Password must be at least 8 characters'
+                  : null,
+            ),
             const SizedBox(height: 10),
-            if (_n.isNotEmpty) _StrengthBar(score: [_len, _upper, _num, _special].where((b) => b).length),
-            const SizedBox(height: 8),
             _Rule('At least 8 characters', _len),
-            _Rule('Includes an uppercase letter', _upper),
-            _Rule('Includes a number', _num),
-            _Rule('Includes a special character', _special),
             const SizedBox(height: 14),
             PasswordField(
               label: 'Confirm New Password',
@@ -915,45 +923,6 @@ class _BackLink extends StatelessWidget {
   }
 }
 
-class _StrengthBar extends StatelessWidget {
-  const _StrengthBar({required this.score});
-  final int score; // 0–4
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, color) = switch (score) {
-      <= 1 => ('Weak password', AppColors.coral),
-      2 || 3 => ('Fair password', AppColors.marigoldO),
-      _ => ('Strong password', AppColors.verified),
-    };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            for (var i = 0; i < 4; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              Expanded(
-                child: Container(
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: i < score ? color : AppColors.blueTint,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(label,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w700, color: color)),
-      ],
-    );
-  }
-}
-
 class _Rule extends StatelessWidget {
   const _Rule(this.text, this.ok);
   final String text;
@@ -1063,8 +1032,11 @@ class _PasswordFieldState extends State<PasswordField> {
 //  Delete account
 // ─────────────────────────────────────────────────────────────────────────────
 class _DeleteAccount extends StatefulWidget {
-  const _DeleteAccount({this.onDelete, this.onHide});
-  final Future<void> Function(String password, String? reason)? onDelete;
+  const _DeleteAccount({this.onDeleted, this.onHide});
+
+  /// Called after the API deleted the account and the session was cleared.
+  /// Defaults to going to the welcome screen.
+  final VoidCallback? onDeleted;
   final VoidCallback? onHide;
 
   @override
@@ -1072,36 +1044,61 @@ class _DeleteAccount extends StatefulWidget {
 }
 
 class _DeleteAccountState extends State<_DeleteAccount> {
-  static const _reasons = [
-    'I found my match on Vivah Bharath',
-    'I found my match elsewhere',
-    'Not getting relevant matches',
-    'Privacy concerns',
-    'Too many calls or messages',
-    'Other',
-  ];
+  // static const _reasons = [
+  //   'I found my match on Vivah Bharath',
+  //   'I found my match elsewhere',
+  //   'Not getting relevant matches',
+  //   'Privacy concerns',
+  //   'Too many calls or messages',
+  //   'Other',
+  // ];
 
   final _password = TextEditingController();
-  String? _reason;
+  final _otherReason = TextEditingController();
+  DeleteReason? _reason;
   bool _understood = false;
   bool _busy = false;
+  bool _tried = false;
 
   @override
   void initState() {
     super.initState();
     _password.addListener(() => setState(() {}));
+    _otherReason.addListener(() => setState(() {}));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<ManageAccountProvider>().getDeleteReasons();
+    });
   }
 
   @override
   void dispose() {
     _password.dispose();
+    _otherReason.dispose();
     super.dispose();
   }
 
+  bool get _needsOther => _reason?.isOther ?? false;
+  bool get _otherOk => !_needsOther || _otherReason.text.trim().isNotEmpty;
+
   bool get _canDelete =>
-      _password.text.isNotEmpty && _understood && !_busy;
+      _reason != null &&
+      _otherOk &&
+      _password.text.isNotEmpty &&
+      _understood &&
+      !_busy;
+
+  void _showSnack(String message, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: error ? AppColors.coral : AppColors.navy,
+      content: Text(message),
+    ));
+  }
 
   Future<void> _delete() async {
+    setState(() => _tried = true);
+    if (!_canDelete) return;
+    FocusScope.of(context).unfocus();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1130,18 +1127,42 @@ class _DeleteAccountState extends State<_DeleteAccount> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     setState(() => _busy = true);
-    try {
-      await widget.onDelete?.call(_password.text, _reason);
-      // TODO: clear session and go to the welcome screen.
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    final provider = context.read<ManageAccountProvider>();
+    final deleted = await provider.accountDelete(
+      password: _password.text,
+      reason: _reason!.key,
+      otherreason: _needsOther ? _otherReason.text : null,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!deleted) {
+      _showSnack(
+        provider.accountDeleteError ??
+            'Could not delete the account. Please try again',
+        error: true,
+      );
+      return;
+    }
+    final msg = provider.accountDeleteModel?.message;
+    _showSnack(msg != null && msg.isNotEmpty ? msg : 'Your account was deleted');
+    if (widget.onDeleted != null) {
+      widget.onDeleted!();
+    } else {
+      // Root navigator: this screen lives inside a dashboard tab, whose own
+      // Navigator would keep the bottom bar on screen.
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+        (r) => false,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final reasons =
+        context.watch<ManageAccountProvider>().getDeleteReasonsModel?.data;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
@@ -1168,12 +1189,12 @@ class _DeleteAccountState extends State<_DeleteAccount> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Delete your account?',
+                      Text('Delete Account',
                           style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
                               color: AppColors.navy)),
-                      Text('This can’t be undone.',
+                      Text("We're sorry to see you go. Please read the following before you continue.",
                           style: TextStyle(
                               fontSize: 13, color: AppColors.coral)),
                     ],
@@ -1182,16 +1203,17 @@ class _DeleteAccountState extends State<_DeleteAccount> {
               ],
             ),
             const SizedBox(height: 12),
-            const Text('Deleting your account permanently removes:',
+            const Text('Deleting your account is permanent and cannot be undone.',
                 style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AppColors.navy)),
             const SizedBox(height: 6),
             for (final t in const [
-              'Your profile, photos and Trust Badge',
-              'All interests, requests, shortlists and chats',
-              'Any remaining premium membership days',
+              'Your profile, photos and partner preferences will be removed.',
+              'All interests, requests, shortlists, messages and notifications will be removed.',
+              'Your profile will no longer appear to other members.',
+              'Any remaining days on your subscription will be lost and cannot be refunded.'
             ])
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
@@ -1213,34 +1235,34 @@ class _DeleteAccountState extends State<_DeleteAccount> {
         const SizedBox(height: 12),
 
         // Need a break?
-        _Card(
-          tint: AppColors.cream,
-          border: AppColors.goldBorder,
-          children: [
-            const Text('Need a break instead?',
-                style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navy)),
-            const SizedBox(height: 4),
-            const Text(
-              'Hide your profile for a while. Nobody can find you, and you keep everything for when you come back.',
-              style: TextStyle(fontSize: 13, color: AppColors.textMuted),
-            ),
-            const SizedBox(height: 12),
-            PillButton(
-              label: 'Hide my profile',
-              icon: matchIcon(Icons.visibility_off_outlined, 'eye_off',
-                  size: 17, color: AppColors.goldDark),
-              foreground: AppColors.goldDark,
-              gradient: const LinearGradient(
-                  colors: [AppColors.loginA, AppColors.loginB]),
-              borderColor: AppColors.goldBorder,
-              onTap: widget.onHide ?? () {/* TODO */},
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
+        // _Card(
+        //   tint: AppColors.cream,
+        //   border: AppColors.goldBorder,
+        //   children: [
+        //     const Text('Need a break instead?',
+        //         style: TextStyle(
+        //             fontSize: 15,
+        //             fontWeight: FontWeight.w700,
+        //             color: AppColors.navy)),
+        //     const SizedBox(height: 4),
+        //     const Text(
+        //       'Hide your profile for a while. Nobody can find you, and you keep everything for when you come back.',
+        //       style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+        //     ),
+        //     const SizedBox(height: 12),
+        //     PillButton(
+        //       label: 'Hide my profile',
+        //       icon: matchIcon(Icons.visibility_off_outlined, 'eye_off',
+        //           size: 17, color: AppColors.goldDark),
+        //       foreground: AppColors.goldDark,
+        //       gradient: const LinearGradient(
+        //           colors: [AppColors.loginA, AppColors.loginB]),
+        //       borderColor: AppColors.goldBorder,
+        //       onTap: widget.onHide ?? () {/* TODO */},
+        //     ),
+        //   ],
+        // ),
+        // const SizedBox(height: 12),
 
         // Reason + confirm
         _Card(
@@ -1251,7 +1273,19 @@ class _DeleteAccountState extends State<_DeleteAccount> {
                     fontWeight: FontWeight.w700,
                     color: AppColors.navy)),
             const SizedBox(height: 8),
-            for (final r in _reasons)
+            if (reasons == null)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: AppColors.tealMid),
+                  ),
+                ),
+              ),
+            for (final r in reasons ?? const <DeleteReason>[])
               InkWell(
                 borderRadius: BorderRadius.circular(10),
                 onTap: () => setState(() => _reason = r),
@@ -1260,17 +1294,18 @@ class _DeleteAccountState extends State<_DeleteAccount> {
                   child: Row(
                     children: [
                       matchIcon(
-                        r == _reason
+                        r.key == _reason?.key
                             ? Icons.radio_button_checked_rounded
                             : Icons.radio_button_unchecked_rounded,
                         'radio',
                         size: 20,
-                        color:
-                            r == _reason ? AppColors.tealMid : AppColors.hint,
+                        color: r.key == _reason?.key
+                            ? AppColors.tealMid
+                            : AppColors.hint,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(r,
+                        child: Text(r.label,
                             style: const TextStyle(
                                 fontSize: 14, color: AppColors.navy)),
                       ),
@@ -1278,6 +1313,46 @@ class _DeleteAccountState extends State<_DeleteAccount> {
                   ),
                 ),
               ),
+            if (_tried && _reason == null) ...[
+              const SizedBox(height: 4),
+              const Text('Select a reason',
+                  style: TextStyle(fontSize: 12, color: AppColors.coral)),
+            ],
+            if (_needsOther) ...[
+              const SizedBox(height: 6),
+              TextField(
+                controller: _otherReason,
+                maxLines: 3,
+                minLines: 2,
+                maxLength: 500,
+                textCapitalization: TextCapitalization.sentences,
+                style: const TextStyle(fontSize: 14, color: AppColors.navy),
+                decoration: InputDecoration(
+                  hintText: 'Tell us your reason',
+                  filled: true,
+                  fillColor: Colors.white,
+                  isDense: true,
+                  errorText: _tried && !_otherOk ? 'Enter your reason' : null,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide:
+                        const BorderSide(color: AppColors.fieldBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide:
+                        const BorderSide(color: AppColors.fieldBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                        color: AppColors.tealMid, width: 1.4),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             const Divider(color: AppColors.blueTintBorder),
             const SizedBox(height: 10),
@@ -1287,7 +1362,13 @@ class _DeleteAccountState extends State<_DeleteAccount> {
                     fontWeight: FontWeight.w700,
                     color: AppColors.navy)),
             const SizedBox(height: 10),
-            PasswordField(label: 'Password', controller: _password),
+            PasswordField(
+              label: 'Password',
+              controller: _password,
+              error: _tried && _password.text.isEmpty
+                  ? 'Enter your password'
+                  : null,
+            ),
             const SizedBox(height: 10),
             InkWell(
               borderRadius: BorderRadius.circular(10),
@@ -1338,7 +1419,7 @@ class _DeleteAccountState extends State<_DeleteAccount> {
                       foreground: AppColors.coral,
                       background: Colors.white,
                       borderColor: AppColors.coral,
-                      onTap: _canDelete ? _delete : null,
+                      onTap: _busy ? null : _delete,
                     ),
                   ),
                 ),

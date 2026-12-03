@@ -3,7 +3,6 @@
 // import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
 // import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
 
-
 // // ─────────────────────────────────────────────────────────────────────────────
 // //  Sample option lists — replace with values from your API.
 // // ─────────────────────────────────────────────────────────────────────────────
@@ -633,7 +632,7 @@
 //                 ),
 //                 clipBehavior: Clip.antiAlias,
 //                 child: data['photoUrl'] is String
-//                     ? Image.network(data['photoUrl'] as String, fit: BoxFit.cover)
+//                     ? Image.network(data['photoUrl'] as String, fit: BoxFit.cover, errorBuilder: (_, _, _) => const CustomPaint(painter: AvatarPainter()))
 //                     : const CustomPaint(painter: AvatarPainter()),
 //               ),
 //               const SizedBox(width: 14),
@@ -1318,9 +1317,6 @@
 //   }
 // }
 
-
-
-
 import 'package:flutter/material.dart';
 import 'package:vivahbharath_app/services/search_options.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
@@ -1340,78 +1336,115 @@ const kHoroscopeMatch = ['Important', 'Preferable', 'Not Necessary', "Don't Want
 
 /// Sample profile — replace with the logged-in member's data.
 Map<String, Object?> sampleProfile() => {
-      'name': 'Ahana S Nair',
-      'createdFor': 'Myself',
-      'phone': '+91 [Mobile number]',
-      'phoneVerified': true,
-      'about':
-          'I am a simple and family-oriented individual with a positive outlook on life. '
-              'Enjoy music, travel, and spending time with close ones. '
-              'Looking for a genuine and understanding life partner.',
-      'dob': DateTime(2002, 5, 8),
-      'children': '0',
-      'pet': 'No',
-      'hobbies': <String>{},
-      'surgery': 'No',
-      'disability': 'No',
-      'religion': 'Hindu',
-      'caste': 'Nair',
-      'subCaste': 'Nambiar',
-      'nativeCountry': 'India',
-      'nativeState': 'Kerala',
-      'permCountry': 'India',
-      'permState': 'Kerala',
-      'permCity': 'Kozhikode',
-      'curCountry': 'India',
-      'curState': 'Kerala',
-      'qualification': 'Bachelors Degree',
-      'occupation': 'Software Developer',
-      'languages': <String>{},
-      'brothers': 0,
-      'brothersMarried': 0,
-      'sisters': 0,
-      'sistersMarried': 0,
-      'horoDob': DateTime(2002, 5, 8),
-    };
+  'name': 'Ahana S Nair',
+  'createdFor': 'Myself',
+  'phone': '+91 [Mobile number]',
+  'phoneVerified': true,
+  'about':
+      'I am a simple and family-oriented individual with a positive outlook on life. '
+      'Enjoy music, travel, and spending time with close ones. '
+      'Looking for a genuine and understanding life partner.',
+  'dob': DateTime(2002, 5, 8),
+  'children': '0',
+  'pet': 'No',
+  'hobbies': <String>{},
+  'surgery': 'No',
+  'disability': 'No',
+  'religion': 'Hindu',
+  'caste': 'Nair',
+  'subCaste': 'Nambiar',
+  'nativeCountry': 'India',
+  'nativeState': 'Kerala',
+  'permCountry': 'India',
+  'permState': 'Kerala',
+  'permCity': 'Kozhikode',
+  'curCountry': 'India',
+  'curState': 'Kerala',
+  'qualification': 'Bachelors Degree',
+  'occupation': 'Software Developer',
+  'languages': <String>{},
+  'brothers': 0,
+  'brothersMarried': 0,
+  'sisters': 0,
+  'sistersMarried': 0,
+  'horoDob': DateTime(2002, 5, 8),
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Sections
 // ─────────────────────────────────────────────────────────────────────────────
 enum ProfileSection {
   about('A few words about you', Icons.edit_outlined, 'about', ['about'], []),
-  basic('Basic details', Icons.person_outline_rounded, 'basic', [
-    'name', 'dob', 'height', 'weight', 'marital', 'children', 'diet',
-    'smoking', 'drinking', 'pet', 'hobbies',
-  ], ['dob', 'height', 'weight', 'marital']),
+  basic(
+    'Basic details',
+    Icons.person_outline_rounded,
+    'basic',
+    ['name', 'dob', 'height', 'weight', 'marital', 'children', 'diet', 'smoking', 'drinking', 'pet', 'hobbies'],
+    ['dob', 'height', 'weight', 'marital'],
+  ),
   physical('Physical details', Icons.accessibility_new_rounded, 'physical', [
-    'bodyType', 'skinType', 'bloodGroup', 'surgery', 'disability',
+    'bodyType',
+    'skinType',
+    'bloodGroup',
+    'surgery',
+    'disability',
     'physicalNote',
   ], []),
-  religion('Religion details', Icons.temple_hindu_outlined, 'religion',
-      ['religion', 'caste', 'subCaste', 'gotra'],
-      ['religion', 'caste', 'subCaste', 'gotra']),
+  religion(
+    'Religion details',
+    Icons.temple_hindu_outlined,
+    'religion',
+    ['religion', 'caste', 'subCaste', 'gotra'],
+    ['religion', 'caste', 'subCaste', 'gotra'],
+  ),
   location('Community & Location', Icons.location_on_outlined, 'location', [
-    'nativeCountry', 'nativeState', 'nativeCity',
-    'permCountry', 'permState', 'permCity',
-    'curCountry', 'curState', 'curCity',
+    'nativeCountry',
+    'nativeState',
+    'nativeCity',
+    'permCountry',
+    'permState',
+    'permCity',
+    'curCountry',
+    'curState',
+    'curCity',
   ], []),
   career('Education and career details', Icons.school_outlined, 'education', [
-    'qualification', 'educationNote', 'employment', 'occupation',
-    'workCountry', 'workState', 'workCity', 'residential', 'income',
+    'qualification',
+    'educationNote',
+    'employment',
+    'occupation',
+    'workCountry',
+    'workState',
+    'workCity',
+    'residential',
+    'income',
     'languages',
   ], []),
   family('Family details', Icons.home_outlined, 'family', [
-    'familyStatus', 'familyType', 'familyValues', 'familyProperty',
-    'totalMembers', 'fatherJob', 'motherJob',
-    'brothers', 'brothersMarried', 'sisters', 'sistersMarried',
+    'familyStatus',
+    'familyType',
+    'familyValues',
+    'familyProperty',
+    'totalMembers',
+    'fatherJob',
+    'motherJob',
+    'brothers',
+    'brothersMarried',
+    'sisters',
+    'sistersMarried',
   ], []),
   horoscope('Horoscope details', Icons.auto_awesome_outlined, 'horoscope', [
-    'horoDob', 'birthTime', 'birthPlace', 'birthStar', 'sudha', 'dosha',
-    'starMatchOnly', 'horoMatch',
+    'horoDob',
+    'birthTime',
+    'birthPlace',
+    'birthStar',
+    'sudha',
+    'dosha',
+    'starMatchOnly',
+    'horoMatch',
   ], []);
 
-  const ProfileSection(
-      this.title, this.icon, this.iconName, this.keys, this.requiredKeys);
+  const ProfileSection(this.title, this.icon, this.iconName, this.keys, this.requiredKeys);
   final String title;
   final IconData icon;
   final String iconName;
@@ -1434,12 +1467,7 @@ const _sectionTint = <ProfileSection, Color>{
 //  Edit Profile screen
 // ─────────────────────────────────────────────────────────────────────────────
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({
-    super.key,
-    this.initial,
-    this.onManagePhotos,
-    this.showBottomNav = true,
-  });
+  const EditProfileScreen({super.key, this.initial, this.onManagePhotos, this.showBottomNav = true});
 
   final Map<String, Object?>? initial;
   final VoidCallback? onManagePhotos;
@@ -1449,8 +1477,7 @@ class EditProfileScreen extends StatefulWidget {
   State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
-class _EditProfileScreenState extends State<EditProfileScreen>
-    with ApiOptionsState {
+class _EditProfileScreenState extends State<EditProfileScreen> with ApiOptionsState {
   late final Map<String, Object?> _saved = _clone(widget.initial ?? sampleProfile());
   late final Map<String, Object?> _draft = _clone(_saved);
   ProfileSection? _open = ProfileSection.about;
@@ -1495,19 +1522,16 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   static final _deps = <String, (String, String)>{
     'caste': ('caste', 'religion'),
     'subCaste': ('subCaste', 'caste'),
-    for (final p in _places) ...{
-      '${p}State': ('state', '${p}Country'),
-      '${p}City': ('city', '${p}State'),
-    },
+    for (final p in _places) ...{'${p}State': ('state', '${p}Country'), '${p}City': ('city', '${p}State')},
   };
 
   static String _parentLabel(String key) => switch (key) {
-        'caste' => 'Religion',
-        'subCaste' => 'Caste',
-        _ when key.endsWith('State') => 'Country',
-        _ when key.endsWith('City') => 'State',
-        _ => 'the field above',
-      };
+    'caste' => 'Religion',
+    'subCaste' => 'Caste',
+    _ when key.endsWith('State') => 'Country',
+    _ when key.endsWith('City') => 'State',
+    _ => 'the field above',
+  };
 
   @override
   Map<String, String> get optionSources => _sources;
@@ -1522,9 +1546,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   void setOptionValue(String key, Object? value) => _draft[key] = value;
 
   static Map<String, Object?> _clone(Map<String, Object?> m) => {
-        for (final e in m.entries)
-          e.key: e.value is Set<String> ? {...(e.value as Set<String>)} : e.value,
-      };
+    for (final e in m.entries) e.key: e.value is Set<String> ? {...(e.value as Set<String>)} : e.value,
+  };
 
   @override
   void dispose() {
@@ -1540,8 +1563,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     optionPicked(k);
   }
 
-  TextEditingController _ctrl(String k) => _text.putIfAbsent(
-      k, () => TextEditingController(text: (_draft[k] as String?) ?? ''));
+  TextEditingController _ctrl(String k) =>
+      _text.putIfAbsent(k, () => TextEditingController(text: (_draft[k] as String?) ?? ''));
 
   void _cancel(ProfileSection s) {
     setState(() {
@@ -1578,12 +1601,14 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   void _snack(String msg) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.navy,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        content: Text(msg, style: const TextStyle(fontSize: 13)),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.navy,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          content: Text(msg, style: const TextStyle(fontSize: 13)),
+        ),
+      );
   }
 
   @override
@@ -1613,10 +1638,13 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                       data: _saved,
                       buttonLabel: 'Add / Edit Photos',
                       buttonIcon: Icons.photo_camera_outlined,
-                      onButton: widget.onManagePhotos ??
-                          () => Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => ManagePhotosScreen(
-                                  name: (_saved['name'] as String?) ?? ''))),
+                      onButton:
+                          widget.onManagePhotos ??
+                          () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ManagePhotosScreen(name: (_saved['name'] as String?) ?? ''),
+                            ),
+                          ),
                     ),
                     const SizedBox(height: 14),
                     for (final s in ProfileSection.values) ...[
@@ -1626,8 +1654,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                         iconName: s.iconName,
                         accent: _sectionTint[s]!,
                         open: _open == s,
-                        onToggle: () =>
-                            setState(() => _open = _open == s ? null : s),
+                        onToggle: () => setState(() => _open = _open == s ? null : s),
                         onCancel: () => _cancel(s),
                         onSave: () => _save(s),
                         child: _sectionBody(s),
@@ -1648,8 +1675,12 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   Widget _sectionBody(ProfileSection s) {
     switch (s) {
       case ProfileSection.about:
-        return _textArea('about', 'Tell matches about yourself, your family and what you are looking for',
-            maxLength: 1000, lines: 6);
+        return _textArea(
+          'about',
+          'Tell matches about yourself, your family and what you are looking for',
+          maxLength: 1000,
+          lines: 6,
+        );
 
       case ProfileSection.basic:
         final dob = _v<DateTime>('dob');
@@ -1670,10 +1701,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                   ),
                   child: Text(
                     dob == null ? '–' : '${_age(dob)} yrs',
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.navy),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.navy),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1682,8 +1710,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                     value: dob,
                     hint: 'DD-MM-YYYY',
                     firstDate: DateTime(1950),
-                    lastDate: DateTime(DateTime.now().year - 18,
-                        DateTime.now().month, DateTime.now().day),
+                    lastDate: DateTime(DateTime.now().year - 18, DateTime.now().month, DateTime.now().day),
                     onChanged: (d) => _set('dob', d),
                   ),
                 ),
@@ -1709,8 +1736,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           _select('Blood Group', 'bloodGroup'),
           _select('Had Surgery', 'surgery', options: kYesNo),
           _select('Have Disability', 'disability', options: kYesNo),
-          _field('Brief description',
-              _textArea('physicalNote', 'Anything you would like to mention', lines: 3)),
+          _field('Brief description', _textArea('physicalNote', 'Anything you would like to mention', lines: 3)),
         ]);
 
       case ProfileSection.religion:
@@ -1723,14 +1749,14 @@ class _EditProfileScreenState extends State<EditProfileScreen>
 
       case ProfileSection.location:
         Widget group(String title, String p) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _GroupTitle(title),
-                _select('Country', '${p}Country'),
-                _select('State', '${p}State'),
-                _select('City', '${p}City', hint: 'Select district'),
-              ],
-            );
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _GroupTitle(title),
+            _select('Country', '${p}Country'),
+            _select('State', '${p}State'),
+            _select('City', '${p}City', hint: 'Select district'),
+          ],
+        );
         return _col([
           group('Native Residence', 'native'),
           group('Permanent Residence', 'perm'),
@@ -1740,8 +1766,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       case ProfileSection.career:
         return _col([
           _select('Qualification', 'qualification'),
-          _field('Education description',
-              _textArea('educationNote', 'College, specialisation, year', lines: 3)),
+          _field('Education description', _textArea('educationNote', 'College, specialisation, year', lines: 3)),
           _select('Employment type', 'employment'),
           _select('Occupation', 'occupation'),
           _select('Working Country', 'workCountry'),
@@ -1759,8 +1784,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           _select('Family Type', 'familyType'),
           _select('Family Values', 'familyValues'),
           _select('Family Property', 'familyProperty'),
-          _select('Total Members', 'totalMembers', options: kTotalMembers,
-              hint: 'Total family members'),
+          _select('Total Members', 'totalMembers', options: kTotalMembers, hint: 'Total family members'),
           _select("Father's Occupation", 'fatherJob', options: kParentOccupation),
           _select("Mother's Occupation", 'motherJob', options: kParentOccupation),
           const _GroupTitle('Siblings'),
@@ -1808,93 +1832,81 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           ),
           _field(
             'Time of birth',
-            _TimeField(
-              value: _v<TimeOfDay>('birthTime'),
-              onChanged: (t) => _set('birthTime', t),
-            ),
+            _TimeField(value: _v<TimeOfDay>('birthTime'), onChanged: (t) => _set('birthTime', t)),
           ),
           _field('Location of birth', _textField('birthPlace', 'Enter the location')),
           _select('Birth Star', 'birthStar', hint: 'Select birth star'),
           _field('Profile with sudha jathakam', _choice('sudha', const ['Yes', 'No'])),
           _field('Profile with dosha jathakam', _choice('dosha', const ['Yes', 'No'])),
-          _field('Looking for star match only',
-              _choice('starMatchOnly', const ['Yes', 'No'])),
+          _field('Looking for star match only', _choice('starMatchOnly', const ['Yes', 'No'])),
           _field('Horoscope Matches', _choice('horoMatch', kHoroscopeMatch)),
         ]);
     }
   }
 
   // ── Field helpers ────────────────────────────────────────────────────────
-  Widget _col(List<Widget> c) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: c,
-      );
+  Widget _col(List<Widget> c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: c);
 
   Widget _field(String label, Widget child, {bool isRequired = false}) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text.rich(
-                TextSpan(
-                  text: label,
-                  children: [
-                    if (isRequired)
-                      const TextSpan(
-                          text: ' *', style: TextStyle(color: AppColors.coral)),
-                  ],
-                ),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.navy,
-                ),
-              ),
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text.rich(
+            TextSpan(
+              text: label,
+              children: [
+                if (isRequired)
+                  const TextSpan(
+                    text: ' *',
+                    style: TextStyle(color: AppColors.coral),
+                  ),
+              ],
             ),
-            child,
-          ],
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.navy),
+          ),
         ),
-      );
+        child,
+      ],
+    ),
+  );
 
   /// Dropdown for [key]. Uses [options] when given, otherwise the API list
   /// (with a loading / "select … first" placeholder while it is empty).
-  Widget _select(String label, String key,
-          {List<String>? options, bool isRequired = false, String? hint}) =>
-      _field(
-        label,
-        _apiOr(
-          key,
-          options,
-          (opts) => SelectField(
-            hint: hint ?? 'Select',
-            title: label,
-            options: opts,
-            value: _v<String>(key),
-            onChanged: (v) => _set(key, v),
-          ),
-        ),
-        isRequired: isRequired,
-      );
+  Widget _select(String label, String key, {List<String>? options, bool isRequired = false, String? hint}) => _field(
+    label,
+    _apiOr(
+      key,
+      options,
+      (opts) => SelectField(
+        hint: hint ?? 'Select',
+        title: label,
+        options: opts,
+        value: _v<String>(key),
+        onChanged: (v) => _set(key, v),
+      ),
+    ),
+    isRequired: isRequired,
+  );
 
   Widget _multiSelect(String label, String key, String hint) => _field(
-        label,
-        _apiOr(
-          key,
-          null,
-          (opts) => MultiSelectField(
-            hint: hint,
-            title: label,
-            options: opts,
-            values: _v<Set<String>>(key) ?? {},
-            onChanged: (v) => _set(key, v),
-          ),
-        ),
-      );
+    label,
+    _apiOr(
+      key,
+      null,
+      (opts) => MultiSelectField(
+        hint: hint,
+        title: label,
+        options: opts,
+        values: _v<Set<String>>(key) ?? {},
+        onChanged: (v) => _set(key, v),
+      ),
+    ),
+  );
 
-  Widget _apiOr(String key, List<String>? fixed,
-      Widget Function(List<String> options) build) {
+  Widget _apiOr(String key, List<String>? fixed, Widget Function(List<String> options) build) {
     if (fixed != null) return build(fixed);
     final empty = emptyOptionsText(key, parentLabel: _parentLabel(key));
     if (empty == null) return build(optionsFor(key));
@@ -1902,28 +1914,24 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   }
 
   Widget _textField(String key, String hint) => TextField(
-        controller: _ctrl(key),
-        onChanged: (v) => _draft[key] = v,
-        style: const TextStyle(fontSize: 14, color: AppColors.navy),
-        decoration: searchInputDecoration(hint),
-      );
+    controller: _ctrl(key),
+    onChanged: (v) => _draft[key] = v,
+    style: const TextStyle(fontSize: 14, color: AppColors.navy),
+    decoration: searchInputDecoration(hint),
+  );
 
-  Widget _textArea(String key, String hint, {int lines = 4, int? maxLength}) =>
-      TextField(
-        controller: _ctrl(key),
-        onChanged: (v) => _draft[key] = v,
-        minLines: lines,
-        maxLines: lines + 4,
-        maxLength: maxLength,
-        style: const TextStyle(fontSize: 14, height: 1.45, color: AppColors.navy),
-        decoration: searchInputDecoration(hint),
-      );
+  Widget _textArea(String key, String hint, {int lines = 4, int? maxLength}) => TextField(
+    controller: _ctrl(key),
+    onChanged: (v) => _draft[key] = v,
+    minLines: lines,
+    maxLines: lines + 4,
+    maxLength: maxLength,
+    style: const TextStyle(fontSize: 14, height: 1.45, color: AppColors.navy),
+    decoration: searchInputDecoration(hint),
+  );
 
-  Widget _choice(String key, List<String> options) => _ChoiceGroup(
-        options: options,
-        value: _v<String>(key),
-        onChanged: (v) => _set(key, v),
-      );
+  Widget _choice(String key, List<String> options) =>
+      _ChoiceGroup(options: options, value: _v<String>(key), onChanged: (v) => _set(key, v));
 }
 
 int _age(DateTime dob) {
@@ -1935,8 +1943,7 @@ int _age(DateTime dob) {
   return a;
 }
 
-String _ddmmyyyy(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
+String _ddmmyyyy(DateTime d) => '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Header card (also used on the Profile tab)
@@ -1963,9 +1970,7 @@ class ProfileHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dob = data['dob'] as DateTime?;
     final age = dob == null ? null : _age(dob);
-    final line1 = [if (age != null) '$age Yrs', data['religion']]
-        .whereType<String>()
-        .join(' · ');
+    final line1 = [if (age != null) '$age Yrs', data['religion']].whereType<String>().join(' · ');
     final city = data['permCity'] as String?;
     final state = data['permState'] as String?;
     final place = [city, state].whereType<String>().join(' | ');
@@ -1997,7 +2002,11 @@ class ProfileHeaderCard extends StatelessWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: data['photoUrl'] is String
-                    ? Image.network(data['photoUrl'] as String, fit: BoxFit.cover)
+                    ? Image.network(
+                        data['photoUrl'] as String,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const CustomPaint(painter: AvatarPainter()),
+                      )
                     : const CustomPaint(painter: AvatarPainter()),
               ),
               const SizedBox(width: 14),
@@ -2007,30 +2016,19 @@ class ProfileHeaderCard extends StatelessWidget {
                   children: [
                     Text(
                       (data['name'] as String?) ?? '',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Profile created for ${data['createdFor'] ?? '–'}',
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          color: Colors.white.withValues(alpha: 0.85)),
+                      style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.85)),
                     ),
                     const SizedBox(height: 8),
                     for (final l in [line1, data['qualification'], place])
                       if (l is String && l.isNotEmpty)
                         Text(
                           l,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.4,
-                            fontWeight: FontWeight.w600,
-                            color: gold,
-                          ),
+                          style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600, color: gold),
                         ),
                   ],
                 ),
@@ -2049,40 +2047,29 @@ class ProfileHeaderCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  matchIcon(Icons.call_outlined, 'call',
-                      size: 17, color: Colors.white),
+                  matchIcon(Icons.call_outlined, 'call', size: 17, color: Colors.white),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       data['phone'] as String,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
                     ),
                   ),
                   if (data['phoneVerified'] == true)
                     Semantics(
                       label: 'Verified number',
-                      child: matchIcon(Icons.check_circle_rounded, 'verified',
-                          size: 18, color: AppColors.online),
+                      child: matchIcon(Icons.check_circle_rounded, 'verified', size: 18, color: AppColors.online),
                     ),
                 ],
               ),
             ),
-          if (footer != null) ...[
-            const SizedBox(height: 12),
-            footer!,
-          ],
+          if (footer != null) ...[const SizedBox(height: 12), footer!],
           const SizedBox(height: 12),
           PillButton(
             label: buttonLabel,
-            icon: matchIcon(buttonIcon, 'button',
-                size: 17, color: AppColors.goldDark),
+            icon: matchIcon(buttonIcon, 'button', size: 17, color: AppColors.goldDark),
             foreground: AppColors.goldDark,
-            gradient: const LinearGradient(
-                colors: [AppColors.loginA, AppColors.loginB]),
+            gradient: const LinearGradient(colors: [AppColors.loginA, AppColors.loginB]),
             borderColor: AppColors.goldBorder,
             onTap: onButton,
           ),
@@ -2132,16 +2119,9 @@ class _Accordion extends StatelessWidget {
             : null,
         color: open ? null : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: open ? AppColors.goldBorder : AppColors.blueTintBorder,
-          width: open ? 1.4 : 1,
-        ),
+        border: Border.all(color: open ? AppColors.goldBorder : AppColors.blueTintBorder, width: open ? 1.4 : 1),
         boxShadow: [
-          BoxShadow(
-            color: AppColors.tealDark.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: AppColors.tealDark.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -2171,19 +2151,18 @@ class _Accordion extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
-                        ),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.navy),
                       ),
                     ),
                     AnimatedRotation(
                       turns: open ? 0.5 : 0,
                       duration: const Duration(milliseconds: 200),
-                      child: matchIcon(Icons.keyboard_arrow_down_rounded,
-                          'arrow_down',
-                          size: 24, color: AppColors.textMuted),
+                      child: matchIcon(
+                        Icons.keyboard_arrow_down_rounded,
+                        'arrow_down',
+                        size: 24,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -2249,11 +2228,7 @@ class _GroupTitle extends StatelessWidget {
         children: [
           Text(
             text,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.tealMid,
-            ),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.tealMid),
           ),
           const SizedBox(width: 10),
           const Expanded(child: Divider(color: AppColors.fieldBorder)),
@@ -2325,24 +2300,19 @@ class _TimeField extends StatelessWidget {
 }
 
 Widget _pickerTheme(BuildContext context, Widget? child) => Theme(
-      data: Theme.of(context).copyWith(
-        colorScheme: Theme.of(context).colorScheme.copyWith(
-              primary: AppColors.tealMid,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: AppColors.navy,
-            ),
-      ),
-      child: child!,
-    );
+  data: Theme.of(context).copyWith(
+    colorScheme: Theme.of(context).colorScheme.copyWith(
+      primary: AppColors.tealMid,
+      onPrimary: Colors.white,
+      surface: Colors.white,
+      onSurface: AppColors.navy,
+    ),
+  ),
+  child: child!,
+);
 
 class _TapField extends StatelessWidget {
-  const _TapField({
-    required this.text,
-    required this.hint,
-    required this.icon,
-    required this.onTap,
-  });
+  const _TapField({required this.text, required this.hint, required this.icon, required this.onTap});
 
   final String? text;
   final String hint;
@@ -2391,11 +2361,7 @@ class _TapField extends StatelessWidget {
 
 /// Single-choice options shown as radio pills.
 class _ChoiceGroup extends StatelessWidget {
-  const _ChoiceGroup({
-    required this.options,
-    required this.value,
-    required this.onChanged,
-  });
+  const _ChoiceGroup({required this.options, required this.value, required this.onChanged});
 
   final List<String> options;
   final String? value;
@@ -2412,26 +2378,18 @@ class _ChoiceGroup extends StatelessWidget {
             inMutuallyExclusiveGroup: true,
             checked: o == value,
             child: Material(
-              color: o == value
-                  ? AppColors.tealMid.withValues(alpha: 0.08)
-                  : Colors.white,
-              shape: StadiumBorder(
-                side: BorderSide(
-                    color: o == value ? AppColors.tealMid : AppColors.fieldBorder),
-              ),
+              color: o == value ? AppColors.tealMid.withValues(alpha: 0.08) : Colors.white,
+              shape: StadiumBorder(side: BorderSide(color: o == value ? AppColors.tealMid : AppColors.fieldBorder)),
               child: InkWell(
                 customBorder: const StadiumBorder(),
                 onTap: () => onChanged(o),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       matchIcon(
-                        o == value
-                            ? Icons.radio_button_checked_rounded
-                            : Icons.radio_button_unchecked_rounded,
+                        o == value ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
                         'radio',
                         size: 18,
                         color: o == value ? AppColors.tealMid : AppColors.hint,
@@ -2441,8 +2399,7 @@ class _ChoiceGroup extends StatelessWidget {
                         o,
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight:
-                              o == value ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: o == value ? FontWeight.w700 : FontWeight.w500,
                           color: AppColors.navy,
                         ),
                       ),
@@ -2459,12 +2416,7 @@ class _ChoiceGroup extends StatelessWidget {
 
 /// − n + stepper used for siblings.
 class _Counter extends StatelessWidget {
-  const _Counter({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    this.max = 10,
-  });
+  const _Counter({required this.label, required this.value, required this.onChanged, this.max = 10});
 
   final String label;
   final int value;
@@ -2474,16 +2426,14 @@ class _Counter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget btn(IconData i, String tip, VoidCallback? onTap) => IconButton(
-          tooltip: tip,
-          onPressed: onTap,
-          style: IconButton.styleFrom(
-            backgroundColor: onTap == null ? AppColors.bgBottom : AppColors.toggleBg,
-            fixedSize: const Size(40, 40),
-          ),
-          icon: matchIcon(i, 'counter',
-              size: 18,
-              color: onTap == null ? AppColors.hint : AppColors.goldDark),
-        );
+      tooltip: tip,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        backgroundColor: onTap == null ? AppColors.bgBottom : AppColors.toggleBg,
+        fixedSize: const Size(40, 40),
+      ),
+      icon: matchIcon(i, 'counter', size: 18, color: onTap == null ? AppColors.hint : AppColors.goldDark),
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -2492,29 +2442,19 @@ class _Counter extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.navy,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.navy),
             ),
           ),
-          btn(Icons.remove_rounded, 'Fewer $label',
-              value > 0 ? () => onChanged(value - 1) : null),
+          btn(Icons.remove_rounded, 'Fewer $label', value > 0 ? () => onChanged(value - 1) : null),
           SizedBox(
             width: 36,
             child: Text(
               '$value',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.navy,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.navy),
             ),
           ),
-          btn(Icons.add_rounded, 'More $label',
-              value < max ? () => onChanged(value + 1) : null),
+          btn(Icons.add_rounded, 'More $label', value < max ? () => onChanged(value + 1) : null),
         ],
       ),
     );
