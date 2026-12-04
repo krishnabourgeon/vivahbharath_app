@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:vivahbharath_app/model/my_profile_view.dart';
+import 'package:vivahbharath_app/provider/home_provider.dart';
+import 'package:vivahbharath_app/provider/inbox_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/dashboard/edit_profile_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/manage_account_screen.dart';
@@ -8,12 +12,17 @@ import 'package:vivahbharath_app/view/drawer/partner_preference_screen.dart';
 import 'package:vivahbharath_app/view/drawer/safe_matrminoy_screen.dart';
 import 'package:vivahbharath_app/view/drawer/trust_badge.dart';
 
-
 // ─────────────────────────────────────────────────────────────────────────────
 //  Membership model
 // ─────────────────────────────────────────────────────────────────────────────
 class MembershipUsage {
-  const MembershipUsage(this.label, this.icon, this.iconName, this.used, this.total);
+  const MembershipUsage(
+    this.label,
+    this.icon,
+    this.iconName,
+    this.used,
+    this.total,
+  );
   final String label;
   final IconData icon;
   final String iconName;
@@ -40,12 +49,30 @@ const kSampleMembership = Membership(
   items: [
     MembershipUsage('Interests', Icons.favorite_border_rounded, 'heart', 3, 3),
     MembershipUsage('Name requests', Icons.badge_outlined, 'name', 1, 2),
-    MembershipUsage('Photo requests', Icons.photo_camera_outlined, 'photo', 2, 2),
-    MembershipUsage('Horoscope requests', Icons.auto_awesome_outlined, 'horoscope', 0, 2),
+    MembershipUsage(
+      'Photo requests',
+      Icons.photo_camera_outlined,
+      'photo',
+      2,
+      2,
+    ),
+    MembershipUsage(
+      'Horoscope requests',
+      Icons.auto_awesome_outlined,
+      'horoscope',
+      0,
+      2,
+    ),
     MembershipUsage('Number requests', Icons.dialpad_rounded, 'number', 0, 2),
     MembershipUsage('Contacts', Icons.call_outlined, 'call', 0, 3),
     MembershipUsage('Shortlists', Icons.star_border_rounded, 'star', 2, 3),
-    MembershipUsage('Messages', Icons.chat_bubble_outline_rounded, 'chat', 0, 3),
+    MembershipUsage(
+      'Messages',
+      Icons.chat_bubble_outline_rounded,
+      'chat',
+      0,
+      3,
+    ),
   ],
 );
 
@@ -57,19 +84,22 @@ class ProfileScreen extends StatefulWidget {
     super.key,
     this.profile,
     this.membership = kSampleMembership,
-    this.profileId = 'VB[ID]',
-    this.completion = 0.63,
+    this.profileId,
+    this.completion,
     this.onLogout,
     this.onUpgrade,
     this.showBottomNav = true,
   });
 
+  /// Overrides the `my-profile` API data when given.
   final Map<String, Object?>? profile;
   final Membership membership;
-  final String profileId;
 
-  /// 0.0 – 1.0
-  final double completion;
+  /// Overrides the profile ID from the home API when given.
+  final String? profileId;
+
+  /// 0.0 – 1.0. Overrides the API's profile completion when given.
+  final double? completion;
   final VoidCallback? onLogout;
   final VoidCallback? onUpgrade;
   final bool showBottomNav;
@@ -79,18 +109,38 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  late final Map<String, Object?> _profile = widget.profile ?? sampleProfile();
+  InboxProvider get _inbox => context.read<InboxProvider>();
 
-  void _push(Widget page) =>
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _inbox.getMyProfile();
+    });
+  }
+
+  /// Current profile as the map used by the header card and edit screen.
+  Map<String, Object?> get _profile =>
+      widget.profile ??
+      _inbox.getMyProfileModel?.data?.toProfileMap() ??
+      const <String, Object?>{};
+
+  Future<void> _push(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
-  void _openEdit() => _push(EditProfileScreen(initial: _profile));
+  /// Opens a screen that can change the profile, then reloads it.
+  Future<void> _pushAndRefresh(Widget page) async {
+    await _push(page);
+    if (mounted) _inbox.getMyProfile();
+  }
+
+  void _openEdit() => _pushAndRefresh(EditProfileScreen(initial: _profile));
 
   Future<void> _openMembership() => showMembershipSheet(
-        context,
-        widget.membership,
-        onUpgrade: widget.onUpgrade,
-      );
+    context,
+    widget.membership,
+    onUpgrade: widget.onUpgrade,
+  );
 
   Future<void> _logout() async {
     final ok = await showDialog<bool>(
@@ -101,7 +151,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: const Text(
           'Log out?',
           style: TextStyle(
-              fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.navy),
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.navy,
+          ),
         ),
         content: const Text(
           "You'll need your mobile number or email and password to log in again.",
@@ -110,8 +163,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel',
-                style: TextStyle(color: AppColors.textMuted)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.textMuted),
+            ),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.coral),
@@ -121,12 +176,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
-    if (ok == true) widget.onLogout?.call(); // TODO: clear session & go to login
+    if (ok == true)
+      widget.onLogout?.call(); // TODO: clear session & go to login
   }
 
   @override
   Widget build(BuildContext context) {
-    final pct = (widget.completion * 100).round();
+    final inbox = context.watch<InboxProvider>();
+    final me = inbox.getMyProfileModel?.data;
+    final apiProfileId = context.select<HomeProvider, String?>(
+      (h) => h.dashboardModel?.profile.profileId,
+    );
+    final profileId = widget.profileId ?? apiProfileId ?? '';
+    final completion = widget.completion ?? me?.completionFraction ?? 0;
+    final pct = (completion * 100).round();
+    final hasProfile = widget.profile != null || me != null;
 
     return Scaffold(
       backgroundColor: AppColors.bgBottom,
@@ -143,101 +207,218 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         child: SafeArea(
           bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-            children: [
-              const Text(
-                'Profile',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
-                  color: AppColors.navy,
+          child: RefreshIndicator(
+            color: AppColors.tealMid,
+            onRefresh: () => _inbox.getMyProfile(),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+              children: [
+                const Text(
+                  'Profile',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: AppColors.navy,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 14),
+                const SizedBox(height: 14),
 
-              // Header
-              ProfileHeaderCard(
-                data: _profile,
-                buttonLabel: 'Edit Profile',
-                buttonIcon: Icons.edit_outlined,
-                onButton: _openEdit,
-                footer: _Completion(id: widget.profileId, pct: pct),
-              ),
-              const SizedBox(height: 14),
-
-              // Membership
-              _MembershipCard(
-                membership: widget.membership,
-                onView: _openMembership,
-                onUpgrade: widget.onUpgrade ?? () {/* TODO */},
-              ),
-              const SizedBox(height: 18),
-
-              _MenuGroup(
-                title: 'MY PROFILE',
-                items: [
-                  _MenuItem(Icons.edit_outlined, 'edit', 'Edit Profile',
-                      AppColors.link, _openEdit),
-                  _MenuItem(Icons.photo_library_outlined, 'photos',
-                      'Manage Photos', AppColors.brown, () {
-                        Navigator.push(context, MaterialPageRoute(builder: (context) => ManagePhotosScreen(),));
-                      }),
-                  _MenuItem(Icons.favorite_border_rounded, 'heart',
-                      'Partner Preferences', AppColors.coral, () {
-                        Navigator.push(context, MaterialPageRoute(builder: (context) => PartnerPreferencesScreen(),));
-                      }),
-                  _MenuItem(Icons.verified_user_outlined, 'trust',
-                      'Trust Badge', AppColors.verified, () {
-                        Navigator.push(context, MaterialPageRoute(builder: (context) => TrustBadgeScreen(),));
-                      }),
-                  _MenuItem(Icons.shield_outlined, 'safe', 'Safe Matrimony',
-                      AppColors.purple, () {
-                        Navigator.push(context, MaterialPageRoute(builder: (context) => SafeMatrimonyScreen(),));
-                      }),
-                ],
-              ),
-              const SizedBox(height: 18),
-              _MenuGroup(
-                title: 'ACCOUNT',
-                items: [
-                  _MenuItem(
-                    Icons.manage_accounts_outlined,
-                    'account',
-                    'Manage Account',
-                    AppColors.link,
-                    () => _push(const ManageAccountScreen()),
-                    subtitle: 'Change password or delete account',
+                // Header
+                if (hasProfile)
+                  ProfileHeaderCard(
+                    data: _profile,
+                    buttonLabel: 'Edit Profile',
+                    buttonIcon: Icons.edit_outlined,
+                    onButton: _openEdit,
+                    footer: _Completion(id: profileId, pct: pct),
+                  )
+                else
+                  _HeaderPlaceholder(
+                    loading: inbox.myProfileLoading,
+                    error: inbox.myProfileError,
+                    onRetry: () => _inbox.getMyProfile(),
                   ),
-                  _MenuItem(
-                    Icons.workspace_premium_outlined,
-                    'crown',
-                    widget.membership.name.replaceAll(' package', ''),
-                    AppColors.brown,
-                    _openMembership,
-                    subtitle: 'Valid till ${widget.membership.validTill}',
+                const SizedBox(height: 14),
+
+                // Membership
+                _MembershipCard(
+                  membership: widget.membership,
+                  onView: _openMembership,
+                  onUpgrade:
+                      widget.onUpgrade ??
+                      () {
+                        /* TODO */
+                      },
+                ),
+                const SizedBox(height: 18),
+
+                _MenuGroup(
+                  title: 'MY PROFILE',
+                  items: [
+                    _MenuItem(
+                      Icons.edit_outlined,
+                      'edit',
+                      'Edit Profile',
+                      AppColors.link,
+                      _openEdit,
+                    ),
+                    _MenuItem(
+                      Icons.photo_library_outlined,
+                      'photos',
+                      'Manage Photos',
+                      AppColors.brown,
+                      () {
+                        _pushAndRefresh(ManagePhotosScreen());
+                      },
+                    ),
+                    _MenuItem(
+                      Icons.favorite_border_rounded,
+                      'heart',
+                      'Partner Preferences',
+                      AppColors.coral,
+                      () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => PartnerPreferencesScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    _MenuItem(
+                      Icons.verified_user_outlined,
+                      'trust',
+                      'Trust Badge',
+                      AppColors.verified,
+                      () {
+                        _pushAndRefresh(TrustBadgeScreen());
+                      },
+                    ),
+                    _MenuItem(
+                      Icons.shield_outlined,
+                      'safe',
+                      'Safe Matrimony',
+                      AppColors.purple,
+                      () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => SafeMatrimonyScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                _MenuGroup(
+                  title: 'ACCOUNT',
+                  items: [
+                    _MenuItem(
+                      Icons.manage_accounts_outlined,
+                      'account',
+                      'Manage Account',
+                      AppColors.link,
+                      () => _push(const ManageAccountScreen()),
+                      subtitle: 'Change password or delete account',
+                    ),
+                    _MenuItem(
+                      Icons.workspace_premium_outlined,
+                      'crown',
+                      widget.membership.name.replaceAll(' package', ''),
+                      AppColors.brown,
+                      _openMembership,
+                      subtitle: 'Valid till ${widget.membership.validTill}',
+                    ),
+                    _MenuItem(
+                      Icons.privacy_tip_outlined,
+                      'privacy',
+                      'Privacy Policy',
+                      AppColors.textMuted,
+                      () {
+                        /* TODO */
+                      },
+                    ),
+                    _MenuItem(
+                      Icons.description_outlined,
+                      'terms',
+                      'Terms & Conditions',
+                      AppColors.textMuted,
+                      () {
+                        /* TODO */
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                PillButton(
+                  label: 'Log out',
+                  icon: matchIcon(
+                    Icons.logout_rounded,
+                    'logout',
+                    size: 18,
+                    color: AppColors.coral,
                   ),
-                  _MenuItem(Icons.privacy_tip_outlined, 'privacy',
-                      'Privacy Policy', AppColors.textMuted, () {/* TODO */}),
-                  _MenuItem(Icons.description_outlined, 'terms',
-                      'Terms & Conditions', AppColors.textMuted, () {/* TODO */}),
-                ],
-              ),
-              const SizedBox(height: 18),
-              PillButton(
-                label: 'Log out',
-                icon: matchIcon(Icons.logout_rounded, 'logout',
-                    size: 18, color: AppColors.coral),
-                foreground: AppColors.coral,
-                background: Colors.white,
-                borderColor: AppColors.coral.withValues(alpha: 0.5),
-                onTap: _logout,
-              ),
-            ],
+                  foreground: AppColors.coral,
+                  background: Colors.white,
+                  borderColor: AppColors.coral.withValues(alpha: 0.5),
+                  onTap: _logout,
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Shown in place of the header card until `my-profile` has loaded.
+class _HeaderPlaceholder extends StatelessWidget {
+  const _HeaderPlaceholder({
+    required this.loading,
+    required this.error,
+    required this.onRetry,
+  });
+
+  final bool loading;
+  final String? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 220,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.tealB, AppColors.tealC],
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: loading || error == null
+          ? const CircularProgressIndicator(color: Colors.white)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  error!,
+                  style: const TextStyle(fontSize: 14, color: Colors.white),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.marigoldY,
+                  ),
+                  onPressed: onRetry,
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -257,9 +438,13 @@ class _Completion extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(id,
-                style: TextStyle(
-                    fontSize: 12, color: Colors.white.withValues(alpha: 0.85))),
+            Text(
+              id,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.white.withValues(alpha: 0.85),
+              ),
+            ),
             const Spacer(),
             Text(
               'Profile completed $pct%',
@@ -323,8 +508,12 @@ class _MembershipCard extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: matchIcon(Icons.workspace_premium_rounded, 'crown',
-                    size: 22, color: AppColors.marigoldO),
+                child: matchIcon(
+                  Icons.workspace_premium_rounded,
+                  'crown',
+                  size: 22,
+                  color: AppColors.marigoldO,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -351,7 +540,9 @@ class _MembershipCard extends StatelessWidget {
                     Text(
                       'Valid till ${membership.validTill}',
                       style: const TextStyle(
-                          fontSize: 12, color: AppColors.textMuted),
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -364,8 +555,12 @@ class _MembershipCard extends StatelessWidget {
               Expanded(
                 child: PillButton(
                   label: 'View usage',
-                  icon: matchIcon(Icons.bar_chart_rounded, 'usage',
-                      size: 17, color: AppColors.goldDark),
+                  icon: matchIcon(
+                    Icons.bar_chart_rounded,
+                    'usage',
+                    size: 17,
+                    color: AppColors.goldDark,
+                  ),
                   foreground: AppColors.goldDark,
                   background: Colors.white,
                   borderColor: AppColors.goldBorder,
@@ -376,8 +571,12 @@ class _MembershipCard extends StatelessWidget {
               Expanded(
                 child: PillButton(
                   label: 'Upgrade',
-                  icon: matchIcon(Icons.arrow_upward_rounded, 'upgrade',
-                      size: 17, color: Colors.white),
+                  icon: matchIcon(
+                    Icons.arrow_upward_rounded,
+                    'upgrade',
+                    size: 17,
+                    color: Colors.white,
+                  ),
                   foreground: Colors.white,
                   gradient: kTealGradient,
                   onTap: onUpgrade,
@@ -392,8 +591,14 @@ class _MembershipCard extends StatelessWidget {
 }
 
 class _MenuItem {
-  const _MenuItem(this.icon, this.iconName, this.label, this.accent, this.onTap,
-      {this.subtitle});
+  const _MenuItem(
+    this.icon,
+    this.iconName,
+    this.label,
+    this.accent,
+    this.onTap, {
+    this.subtitle,
+  });
   final IconData icon;
   final String iconName;
   final String label;
@@ -438,12 +643,17 @@ class _MenuGroup extends StatelessWidget {
                 for (var i = 0; i < items.length; i++) ...[
                   if (i > 0)
                     const Divider(
-                        height: 1, indent: 60, color: AppColors.blueTintBorder),
+                      height: 1,
+                      indent: 60,
+                      color: AppColors.blueTintBorder,
+                    ),
                   InkWell(
                     onTap: items[i].onTap,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       child: Row(
                         children: [
                           Container(
@@ -454,8 +664,12 @@ class _MenuGroup extends StatelessWidget {
                               color: items[i].accent.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: matchIcon(items[i].icon, items[i].iconName,
-                                size: 19, color: items[i].accent),
+                            child: matchIcon(
+                              items[i].icon,
+                              items[i].iconName,
+                              size: 19,
+                              color: items[i].accent,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -474,14 +688,19 @@ class _MenuGroup extends StatelessWidget {
                                   Text(
                                     items[i].subtitle!,
                                     style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.textMuted),
+                                      fontSize: 12,
+                                      color: AppColors.textMuted,
+                                    ),
                                   ),
                               ],
                             ),
                           ),
-                          matchIcon(Icons.chevron_right_rounded, 'arrow_right',
-                              size: 22, color: AppColors.hint),
+                          matchIcon(
+                            Icons.chevron_right_rounded,
+                            'arrow_right',
+                            size: 22,
+                            color: AppColors.hint,
+                          ),
                         ],
                       ),
                     ),
@@ -513,8 +732,9 @@ Future<void> showMembershipSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (ctx) => ConstrainedBox(
-      constraints:
-          BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.9),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(ctx).size.height * 0.9,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -557,7 +777,9 @@ Future<void> showMembershipSheet(
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(999),
@@ -577,8 +799,12 @@ Future<void> showMembershipSheet(
                 IconButton(
                   tooltip: 'Close',
                   onPressed: () => Navigator.pop(ctx),
-                  icon: matchIcon(Icons.close_rounded, 'close',
-                      size: 24, color: Colors.white),
+                  icon: matchIcon(
+                    Icons.close_rounded,
+                    'close',
+                    size: 24,
+                    color: Colors.white,
+                  ),
                 ),
               ],
             ),
@@ -625,8 +851,12 @@ Future<void> showMembershipSheet(
                   Expanded(
                     child: PillButton(
                       label: 'Upgrade Plan',
-                      icon: matchIcon(Icons.arrow_upward_rounded, 'upgrade',
-                          size: 17, color: Colors.white),
+                      icon: matchIcon(
+                        Icons.arrow_upward_rounded,
+                        'upgrade',
+                        size: 17,
+                        color: Colors.white,
+                      ),
                       foreground: Colors.white,
                       gradient: kTealGradient,
                       onTap: () {
@@ -659,9 +889,10 @@ class _UsageTile extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-            color: out
-                ? AppColors.coral.withValues(alpha: 0.35)
-                : AppColors.blueTintBorder),
+          color: out
+              ? AppColors.coral.withValues(alpha: 0.35)
+              : AppColors.blueTintBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -696,7 +927,9 @@ class _UsageTile extends StatelessWidget {
                     Text(
                       '${u.used} of ${u.total} used',
                       style: const TextStyle(
-                          fontSize: 11, color: AppColors.textMuted),
+                        fontSize: 11,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -711,9 +944,10 @@ class _UsageTile extends StatelessWidget {
                       color: out ? AppColors.coral : AppColors.navy,
                     ),
                   ),
-                  const Text('left',
-                      style:
-                          TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                  const Text(
+                    'left',
+                    style: TextStyle(fontSize: 10, color: AppColors.textMuted),
+                  ),
                 ],
               ),
             ],

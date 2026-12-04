@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:vivahbharath_app/model/match_profile.dart';
 import 'package:vivahbharath_app/services/app_exceptions.dart';
 import 'package:vivahbharath_app/services/base_client.dart';
+import 'package:vivahbharath_app/services/provider_helper_class.dart';
 import 'package:vivahbharath_app/services/search_options.dart';
 import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
 
@@ -277,5 +278,9 @@ class SearchApi {
     }
     return null;
   }
+
+
+
+
 
 }

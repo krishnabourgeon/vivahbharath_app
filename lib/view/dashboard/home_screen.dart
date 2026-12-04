@@ -750,7 +750,9 @@ class _ProfileCard extends StatelessWidget {
                           height: 34,
                           decoration: BoxDecoration(color: Colors.white.withOpacity(0.9), shape: BoxShape.circle),
                           child: Center(
-                            child: AppIcon(p.shortlisted ? 'heart_filled' : 'heart', size: 18, color: p.shortlisted ? AppColors.coral : AppColors.navy),
+                            child: p.shortlisted
+                                ? const Icon(Icons.favorite, size: 20, color: Colors.red)
+                                : const AppIcon('heart', size: 18, color: AppColors.navy),
                           ),
                         ),
                       ),

@@ -8,6 +8,7 @@ import 'package:vivahbharath_app/model/dont_show_matches_model.dart';
 import 'package:vivahbharath_app/model/dont_show_model.dart';
 import 'package:vivahbharath_app/model/education_matches_model.dart';
 import 'package:vivahbharath_app/model/family_matches_model.dart';
+import 'package:vivahbharath_app/model/get_my_profile_model.dart';
 import 'package:vivahbharath_app/model/inbox_interest_model.dart';
 import 'package:vivahbharath_app/model/inbox_request_model.dart';
 import 'package:vivahbharath_app/model/online_matches_model.dart';
@@ -21,6 +22,7 @@ import 'package:vivahbharath_app/model/send_request_model.dart';
 import 'package:vivahbharath_app/model/withdraw_model.dart';
 import 'package:vivahbharath_app/model/withdraw_request_model.dart';
 import 'package:vivahbharath_app/services/provider_helper_class.dart';
+import 'package:vivahbharath_app/view/custom/gender_avatr.dart';
 
 class InboxProvider extends ProviderHelperClass with ChangeNotifier {
  
@@ -44,6 +46,7 @@ class InboxProvider extends ProviderHelperClass with ChangeNotifier {
   InboxRequestModel? inboxRequestModel;
   DeleteformeRequestModel? deleteForMeRequestModel;
   DeleteWithdrawRequestModel? deleteWithdrawRequestModel;
+  GetMyProfileModel? getMyProfileModel;
 
   Future<void> requestSend(String requesttype,int receiverid) async {
     updateLoadState(LoaderState.loading);
@@ -278,6 +281,45 @@ Future<void> onlineMatches() async {
         debugPrint('exception in education matches: $e');
         updateLoadState(LoaderState.loaded);
       }
+    }
+  }
+
+
+  /// Own flag so the drawer / profile tab don't fight the shared [loaderState].
+  bool myProfileLoading = false;
+  String? myProfileError;
+  Future<void>? _myProfileCall;
+
+  /// Loads `my-profile`. Concurrent callers share one request; pass
+  /// [force] = false to skip the call when the profile is already loaded.
+  Future<void> getMyProfile({bool force = true}) {
+    if (!force && getMyProfileModel != null) return Future.value();
+    return _myProfileCall ??= _fetchMyProfile().whenComplete(() => _myProfileCall = null);
+  }
+
+  Future<void> _fetchMyProfile() async {
+    myProfileLoading = true;
+    myProfileError = null;
+    notifyListeners();
+    try {
+      final network = await CommonFunctions.checkInternetConnection();
+      if (!network) {
+        myProfileError = 'No internet connection';
+        return;
+      }
+      var res = await serviceConfig.getMyProfile();
+      if (res.isValue) {
+        getMyProfileModel = res.asValue!.value;
+        await UserGender.set(getMyProfileModel?.data?.basicDetails?.gender);
+      } else {
+        myProfileError = 'Could not load your profile';
+      }
+    } catch (e) {
+      debugPrint('exception in get my profile details: $e');
+      myProfileError = 'Could not load your profile';
+    } finally {
+      myProfileLoading = false;
+      notifyListeners();
     }
   }
 

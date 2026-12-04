@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:vivahbharath_app/model/get_privacy_settings_model.dart'
+    as get_privacy;
 import 'package:vivahbharath_app/model/privacy_settings_body.dart';
 import 'package:vivahbharath_app/model/privacy_settings_model.dart' as privacy;
-import 'package:vivahbharath_app/provider/home_provider.dart';
+import 'package:vivahbharath_app/provider/drawer_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
@@ -11,9 +13,24 @@ import 'package:vivahbharath_app/view/drawer/trust_badge.dart';
 /// The four details a member can hide.
 enum PrivacyItem {
   name('Name', 'Hide your name', Icons.badge_outlined, 'name'),
-  photo('Photo', 'Hide your Profile Image', Icons.photo_camera_outlined, 'photo'),
-  horoscope('Horoscope', 'Hide your Horoscope', Icons.auto_awesome_outlined, 'horoscope'),
-  mobile('Mobile Number', 'Hide your Mobile Number', Icons.call_outlined, 'call');
+  photo(
+    'Photo',
+    'Hide your Profile Image',
+    Icons.photo_camera_outlined,
+    'photo',
+  ),
+  horoscope(
+    'Horoscope',
+    'Hide your Horoscope',
+    Icons.auto_awesome_outlined,
+    'horoscope',
+  ),
+  mobile(
+    'Mobile Number',
+    'Hide your Mobile Number',
+    Icons.call_outlined,
+    'call',
+  );
 
   const PrivacyItem(this.label, this.hideLabel, this.icon, this.iconName);
   final String label;
@@ -22,19 +39,12 @@ enum PrivacyItem {
   final String iconName;
 }
 
-Set<PrivacyItem> _hiddenFrom(privacy.Data d) => {
-      if (d.hideName) PrivacyItem.name,
-      if (d.hidePhoto) PrivacyItem.photo,
-      if (d.hideHoroscope) PrivacyItem.horoscope,
-      if (d.hideMobile) PrivacyItem.mobile,
-    };
-
 PrivacySettingsBody _bodyFrom(Set<PrivacyItem> hidden) => PrivacySettingsBody(
-      hideName: hidden.contains(PrivacyItem.name),
-      hidePhoto: hidden.contains(PrivacyItem.photo),
-      hideHoroscope: hidden.contains(PrivacyItem.horoscope),
-      hideMobile: hidden.contains(PrivacyItem.mobile),
-    );
+  hideName: hidden.contains(PrivacyItem.name),
+  hidePhoto: hidden.contains(PrivacyItem.photo),
+  hideHoroscope: hidden.contains(PrivacyItem.horoscope),
+  hideMobile: hidden.contains(PrivacyItem.mobile),
+);
 
 class PrivacySettingsScreen extends StatefulWidget {
   const PrivacySettingsScreen({super.key, this.showBottomNav = true});
@@ -51,23 +61,85 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
 
   /// From the server; null until known. When false, horoscope can't be hidden.
   bool? _horoscopeAvailable;
+
+  /// From the server; null until known. When false, photo can't be hidden.
+  bool? _photoAvailable;
+
   bool _saving = false;
+  bool _loading = true;
+  bool _hasData = false;
+  String? _loadError;
 
   @override
   void initState() {
     super.initState();
-    // TODO: load from the server once a read endpoint exists (GET
-    // privacy-settings returns 405). Until then, seed from the last saved
-    // response this app session, else start with everything visible.
-    final data = context.read<HomeProvider>().privacySettingsModel?.data;
-    if (data != null) _apply(data);
+    // Show the last known state straight away, then refresh from the server.
+    final cached = context.read<DrawerProvider>().getPrivacySettingsModel?.data;
+    if (cached != null) _applyGet(cached);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  void _apply(privacy.Data d) {
-    _saved = _hiddenFrom(d);
-    _draft = {..._saved};
-    _horoscopeAvailable = d.horoscopeAvailable;
+  Future<void> _load() async {
+    final provider = context.read<DrawerProvider>();
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    final ok = await provider.getPrivacySettings();
+    if (!mounted) return;
+    final data = provider.getPrivacySettingsModel?.data;
+    setState(() {
+      _loading = false;
+      if (ok && data != null) {
+        _applyGet(data);
+      } else {
+        _loadError =
+            provider.getPrivacySettinsError ??
+            'Could not load privacy settings';
+      }
+    });
   }
+
+  void _apply({
+    required bool hideName,
+    required bool hidePhoto,
+    required bool hideHoroscope,
+    required bool hideMobile,
+    required bool horoscopeAvailable,
+    bool? photoAvailable,
+  }) {
+    _saved = {
+      if (hideName) PrivacyItem.name,
+      if (hidePhoto) PrivacyItem.photo,
+      if (hideHoroscope) PrivacyItem.horoscope,
+      if (hideMobile) PrivacyItem.mobile,
+    };
+    _draft = {..._saved};
+    _horoscopeAvailable = horoscopeAvailable;
+    if (photoAvailable != null) _photoAvailable = photoAvailable;
+    _hasData = true;
+  }
+
+  void _applyGet(get_privacy.Data d) => _apply(
+    hideName: d.hideName,
+    hidePhoto: d.hidePhoto,
+    hideHoroscope: d.hideHoroscope,
+    hideMobile: d.hideMobile,
+    horoscopeAvailable: d.horoscopeAvailable,
+    photoAvailable: d.photoAvailable,
+  );
+
+  void _applySaved(privacy.Data d) => _apply(
+    hideName: d.hideName,
+    hidePhoto: d.hidePhoto,
+    hideHoroscope: d.hideHoroscope,
+    hideMobile: d.hideMobile,
+    horoscopeAvailable: d.horoscopeAvailable,
+  );
+
+  bool _unavailable(PrivacyItem i) =>
+      (i == PrivacyItem.horoscope && _horoscopeAvailable == false) ||
+      (i == PrivacyItem.photo && _photoAvailable == false);
 
   bool get _dirty =>
       _saved.length != _draft.length || !_saved.containsAll(_draft);
@@ -78,16 +150,20 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   void _snack(String msg, {bool error = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: error ? AppColors.coral : AppColors.navy,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        content: Text(msg, style: const TextStyle(fontSize: 13)),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: error ? AppColors.coral : AppColors.navy,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          content: Text(msg, style: const TextStyle(fontSize: 13)),
+        ),
+      );
   }
 
   Future<void> _save() async {
-    final provider = context.read<HomeProvider>();
+    final provider = context.read<DrawerProvider>();
     setState(() => _saving = true);
     final ok = await provider.privacySettings(_bodyFrom(_draft));
     if (!mounted) return;
@@ -95,15 +171,19 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     setState(() {
       _saving = false;
       // The POST response carries the saved state; trust it over the draft.
-      if (ok && model != null) _apply(model.data);
+      if (ok && model != null) _applySaved(model.data);
     });
     if (ok) {
-      _snack(model?.message.isNotEmpty == true
-          ? model!.message
-          : 'Privacy settings saved');
+      _snack(
+        model?.message.isNotEmpty == true
+            ? model!.message
+            : 'Privacy settings saved',
+      );
     } else {
-      _snack(provider.privacySettingsError ?? 'Could not save. Please try again',
-          error: true);
+      _snack(
+        provider.privacySettingsError ?? 'Could not save. Please try again',
+        error: true,
+      );
     }
   }
 
@@ -139,66 +219,88 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Current status (the web's left panel)
-                    _StatusSummary(hidden: _saved),
-                    const SizedBox(height: 14),
+                    if (!_hasData && _loading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 48),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (!_hasData && _loadError != null)
+                      _LoadError(message: _loadError!, onRetry: _load)
+                    else ...[
+                      // Current status (the web's left panel)
+                      _StatusSummary(hidden: _saved),
+                      const SizedBox(height: 14),
 
-                    // Toggles
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.blueTintBorder),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < PrivacyItem.values.length; i++) ...[
-                            if (i > 0)
-                              const Divider(
+                      // Toggles
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.blueTintBorder),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (
+                              var i = 0;
+                              i < PrivacyItem.values.length;
+                              i++
+                            ) ...[
+                              if (i > 0)
+                                const Divider(
                                   height: 1,
                                   indent: 64,
-                                  color: AppColors.blueTintBorder),
-                            _ToggleRow(
-                              item: PrivacyItem.values[i],
-                              hidden: _draft.contains(PrivacyItem.values[i]),
-                              onChanged: _saving ||
-                                      (PrivacyItem.values[i] ==
-                                              PrivacyItem.horoscope &&
-                                          _horoscopeAvailable == false)
-                                  ? null
-                                  : (v) => _toggle(PrivacyItem.values[i], v),
-                            ),
+                                  color: AppColors.blueTintBorder,
+                                ),
+                              _ToggleRow(
+                                item: PrivacyItem.values[i],
+                                hidden: _draft.contains(PrivacyItem.values[i]),
+                                unavailable: _unavailable(
+                                  PrivacyItem.values[i],
+                                ),
+                                onChanged:
+                                    _saving ||
+                                        _loading ||
+                                        _unavailable(PrivacyItem.values[i])
+                                    ? null
+                                    : (v) => _toggle(PrivacyItem.values[i], v),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.cream,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.goldBorder),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          matchIcon(Icons.info_outline_rounded, 'info',
-                              size: 16, color: AppColors.goldDark),
-                          const SizedBox(width: 8),
-                          const Expanded(
-                            child: Text(
-                              'Members can still ask to see hidden details. You decide who gets access from Inbox › Requests.',
-                              style: TextStyle(
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.cream,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.goldBorder),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            matchIcon(
+                              Icons.info_outline_rounded,
+                              'info',
+                              size: 16,
+                              color: AppColors.goldDark,
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'Members can still ask to see hidden details. You decide who gets access from Inbox › Requests.',
+                                style: TextStyle(
                                   fontSize: 12.5,
                                   height: 1.4,
-                                  color: AppColors.goldDark),
+                                  color: AppColors.goldDark,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -206,18 +308,23 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                 decoration: const BoxDecoration(
                   color: Colors.white,
-                  border:
-                      Border(top: BorderSide(color: AppColors.blueTintBorder)),
+                  border: Border(
+                    top: BorderSide(color: AppColors.blueTintBorder),
+                  ),
                 ),
                 child: Opacity(
-                  opacity: _dirty ? 1 : 0.55,
+                  opacity: _dirty && !_loading ? 1 : 0.55,
                   child: PillButton(
                     label: _saving ? 'Saving…' : 'Save',
-                    icon: matchIcon(Icons.check_rounded, 'check',
-                        size: 18, color: Colors.white),
+                    icon: matchIcon(
+                      Icons.check_rounded,
+                      'check',
+                      size: 18,
+                      color: Colors.white,
+                    ),
                     foreground: Colors.white,
                     gradient: kTealGradient,
-                    onTap: _dirty && !_saving ? _save : null,
+                    onTap: _dirty && !_saving && !_loading ? _save : null,
                   ),
                 ),
               ),
@@ -270,7 +377,9 @@ class _StatusSummary extends StatelessWidget {
                       width: w,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
@@ -310,10 +419,14 @@ class _ToggleRow extends StatelessWidget {
     required this.item,
     required this.hidden,
     required this.onChanged,
+    this.unavailable = false,
   });
 
   final PrivacyItem item;
   final bool hidden;
+
+  /// True when there's nothing to hide (no photo / horoscope uploaded).
+  final bool unavailable;
 
   /// Null disables the row (while saving, or horoscope with none uploaded).
   final ValueChanged<bool>? onChanged;
@@ -336,8 +449,12 @@ class _ToggleRow extends StatelessWidget {
                   color: accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: matchIcon(item.icon, item.iconName,
-                    size: 20, color: accent),
+                child: matchIcon(
+                  item.icon,
+                  item.iconName,
+                  size: 20,
+                  color: accent,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -354,7 +471,9 @@ class _ToggleRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      hidden
+                      unavailable
+                          ? 'Upload your ${item.label.toLowerCase()} to use this'
+                          : hidden
                           ? 'Only members you approve can see it'
                           : 'Visible to all members',
                       style: TextStyle(
@@ -370,13 +489,43 @@ class _ToggleRow extends StatelessWidget {
                 onChanged: onChanged,
                 activeTrackColor: AppColors.coral,
                 inactiveTrackColor: AppColors.blueTint,
-                trackOutlineColor:
-                    const WidgetStatePropertyAll(Colors.transparent),
+                trackOutlineColor: const WidgetStatePropertyAll(
+                  Colors.transparent,
+                ),
                 thumbColor: const WidgetStatePropertyAll(Colors.white),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.blueTintBorder),
+      ),
+      child: Column(
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, color: AppColors.navy),
+          ),
+          const SizedBox(height: 10),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
       ),
     );
   }

@@ -1,7 +1,12 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import 'package:vivahbharath_app/function.dart';
+import 'package:vivahbharath_app/provider/register_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
+import 'package:vivahbharath_app/view/custom/image_adjust_dialog.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
 
@@ -16,16 +21,6 @@ class PhotoSlot {
   bool filled;
 }
 
-const kPhotoSlotLabels = [
-  'Profile photo',
-  'Close-Up',
-  'Full length',
-  'Traditional',
-  'Candid',
-  'Professional',
-  'Casual',
-  'Formal',
-];
 
 /// Return the picked image, e.g. with the image_picker package:
 ///
@@ -37,10 +32,10 @@ const kPhotoSlotLabels = [
 /// ```
 typedef PhotoPicker = Future<ImageProvider?> Function(String slotLabel);
 
-List<PhotoSlot> samplePhotoSlots() => [
-      for (final l in kPhotoSlotLabels)
-        PhotoSlot(l, filled: l == 'Profile photo' || l == 'Full length'),
-    ];
+// List<PhotoSlot> samplePhotoSlots() => [
+//       for (final l in kPhotoSlotLabels)
+//         PhotoSlot(l, filled: l == 'Profile photo' || l == 'Full length'),
+//     ];
 
 class ManagePhotosScreen extends StatefulWidget {
   const ManagePhotosScreen({
@@ -65,8 +60,34 @@ class ManagePhotosScreen extends StatefulWidget {
 }
 
 class _ManagePhotosScreenState extends State<ManagePhotosScreen> {
-  late final List<PhotoSlot> _slots = widget.slots ?? samplePhotoSlots();
+  /// Slot 0 is the profile photo. Filled from the API's image types when
+  /// no slots are passed in.
+  late List<PhotoSlot> _slots = widget.slots ?? [];
   bool _saving = false;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_slots.isEmpty) CommonFunctions.afterInit(_loadSlots);
+  }
+
+  /// One empty slot per photo type returned by the server.
+  Future<void> _loadSlots() async {
+    final rp = context.read<RegisterProvider>();
+    setState(() => _loading = true);
+    await rp.getImageTypes();
+    if (!mounted) return;
+    setState(() {
+      _slots = [
+        for (final t in rp.imageTypesModel?.imageTypes ?? []) PhotoSlot(t.name),
+      ];
+      _loading = false;
+    });
+    if (_slots.isEmpty) {
+      _snack('Could not load photo types. Please check your connection.');
+    }
+  }
 
   int get _filled => _slots.where((s) => s.filled).length;
 
@@ -88,7 +109,47 @@ class _ManagePhotosScreenState extends State<ManagePhotosScreen> {
       ));
   }
 
-  Future<void> _pick(int i) async {
+  // Future<void> _pick(int i) async {
+  //   if (widget.onPick == null) {
+  //     _snack('Connect a photo picker with onPick');
+  //     return;
+  //   }
+  //   final img = await widget.onPick!(_slots[i].label);
+  //   if (img == null || !mounted) return;
+  //   setState(() {
+  //     _slots[i].image = img;
+  //     _slots[i].filled = true;
+  //   });
+  // }
+
+
+
+    Future<void> _pick(int i) async {
+    // Profile photo (slot 0): pick + adjust/crop inside this screen.
+    if (i == 0) {
+      try {
+        final x = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 90,
+          maxWidth: 1600,
+        );
+        if (x == null || !mounted) return;
+        final bytes = await x.readAsBytes();
+        if (!mounted) return;
+        final cropped = await showImageAdjustDialog(context, bytes);
+        if (cropped == null || !mounted) return; // user tapped Cancel
+        setState(() {
+          _slots[0].image = MemoryImage(cropped);
+          _slots[0].filled = true;
+        });
+      } catch (e) {
+        debugPrint('pick profile photo failed: $e');
+        _snack('Could not open your gallery');
+      }
+      return;
+    }
+
+    // Other slots: unchanged behaviour.
     if (widget.onPick == null) {
       _snack('Connect a photo picker with onPick');
       return;
@@ -218,9 +279,22 @@ class _ManagePhotosScreenState extends State<ManagePhotosScreen> {
                   children: [
                     _Header(
                       name: widget.name,
-                      slot: _slots[0],
-                      onChange: () => _pick(0),
+                      slot: _slots.isEmpty ? null : _slots[0],
+                      onChange: _slots.isEmpty ? null : () => _pick(0),
                     ),
+                    if (_loading)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 24),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_slots.isEmpty)
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: _loadSlots,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Retry loading photo types'),
+                        ),
+                      ),
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -325,8 +399,8 @@ const _tints = [
 class _Header extends StatelessWidget {
   const _Header({required this.name, required this.slot, required this.onChange});
   final String name;
-  final PhotoSlot slot;
-  final VoidCallback onChange;
+  final PhotoSlot? slot; // null while photo types are loading
+  final VoidCallback? onChange;
 
   @override
   Widget build(BuildContext context) {
@@ -359,7 +433,12 @@ class _Header extends StatelessWidget {
                   border: Border.all(color: Colors.white, width: 2),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: _SlotImage(slot: slot),
+                child: slot == null
+                    ? Center(
+                        child: matchIcon(Icons.person_outline_rounded, 'person',
+                            size: 36, color: AppColors.hint),
+                      )
+                    : _SlotImage(slot: slot!),
               ),
               const SizedBox(width: 14),
               Expanded(

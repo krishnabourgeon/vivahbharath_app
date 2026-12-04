@@ -2,8 +2,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:vivahbharath_app/function.dart';
 import 'package:vivahbharath_app/model/basic_info_model.dart';
-import 'package:vivahbharath_app/model/basic_search_body.dart';
-import 'package:vivahbharath_app/model/basic_search_model.dart';
 import 'package:vivahbharath_app/model/blood_group.dart';
 import 'package:vivahbharath_app/model/body_type.dart';
 import 'package:vivahbharath_app/model/cast_model.dart';
@@ -1312,36 +1310,6 @@ class RegisterProvider extends ProviderHelperClass with ChangeNotifier {
     } catch (e) {
       debugPrint('exception in chooseSubscription: $e');
       chooseSubscriptionError = 'Something went wrong. Please try again';
-      updateLoadState(LoaderState.loaded);
-      return false;
-    }
-  }
-
-  BasicSearchModel? searchModel;
-  String? searchError;
-
-  Future<bool> basicSearch(BasicSearchBody body) async {
-    updateLoadState(LoaderState.loading);
-    final network = await CommonFunctions.checkInternetConnection();
-    if (!network) {
-      updateLoadState(LoaderState.loaded);
-      return false;
-    }
-    try {
-      var res = await serviceConfig.basicsearch(body);
-      final result = res.asValue?.value ?? res.asError?.error;
-      if (result is BasicSearchModel) {
-        searchModel = result;
-        searchError = null;
-      } else if (result is ErrorResponseModel) {
-        searchError = result.errorMessage ?? 'Something went wrong';
-      }
-      updateLoadState(LoaderState.loaded);
-      notifyListeners();
-      return res.isValue;
-    } catch (e) {
-      debugPrint('exception in searchProfiles: $e');
-      searchError = 'Something went wrong. Please try again';
       updateLoadState(LoaderState.loaded);
       return false;
     }

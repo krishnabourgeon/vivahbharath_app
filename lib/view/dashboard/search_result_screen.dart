@@ -51,6 +51,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
 
   bool get _hasMore =>
       _c.type != SearchType.profileId &&
+      _c.type != SearchType.keyword &&
       (_lastPage == null ? _profiles.length >= SearchApi.perPage * _page
           : _page < _lastPage!);
 
@@ -86,9 +87,11 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       _total = null;
     });
     try {
-      final r = _c.type == SearchType.profileId
-          ? await _searchProfileId()
-          : await _api.run(_c, page: 1);
+      final r = switch (_c.type) {
+        SearchType.profileId => await _searchProfileId(),
+        SearchType.keyword => await _searchKeyword(),
+        _ => await _api.run(_c, page: 1),
+      };
       if (!mounted || req != _request) return;
       setState(() {
         _profiles.addAll(r.profiles);
@@ -118,6 +121,24 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           home.profileIdSearchError ?? 'Could not load search results. Please try again');
     }
     return SearchPageResult(list, total: list.length, lastPage: 1);
+  }
+
+  /// Keyword search via [HomeProvider.keywordSearch] (`search-keyword`).
+  /// The request sends no page number, so all results come in one page.
+  Future<SearchPageResult> _searchKeyword() async {
+    final home = context.read<HomeProvider>();
+    // Clear the last response so a failed request isn't read as a stale result.
+    home.keywordSearchModel = null;
+    await home.keywordSearch(_c.values['keyword'] ?? '');
+    final data = home.keywordSearchModel?.data;
+    if (data == null) {
+      throw SearchException('Could not load search results. Please try again');
+    }
+    final list = [
+      for (final p in data.profiles ?? const [])
+        MatchProfile.fromJson(p.toJson()),
+    ];
+    return SearchPageResult(list, total: data.total ?? list.length, lastPage: 1);
   }
 
   Future<void> _loadMore() async {

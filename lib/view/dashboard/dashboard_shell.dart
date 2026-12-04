@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:vivahbharath_app/view/custom/app_bottom_nav.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
-import 'package:vivahbharath_app/view/custom/app_icon.dart';
 import 'package:vivahbharath_app/view/dashboard/home_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/inbox_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart' show MatchesScreen;
@@ -118,39 +116,39 @@ class DashboardShellState extends State<DashboardShell> {
   }
 }
 
-/// Placeholder for tabs whose screens aren't built yet.
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({required this.icon, required this.title});
+// /// Placeholder for tabs whose screens aren't built yet.
+// class _ComingSoon extends StatelessWidget {
+//   const _ComingSoon({required this.icon, required this.title});
 
-  final String icon;
-  final String title;
+//   final String icon;
+//   final String title;
 
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.bgTop, AppColors.bgBottom],
-          stops: [0, 0.45],
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppIcon(icon, size: 44, color: AppColors.goldDark),
-              const SizedBox(height: 12),
-              Text(title, style: GoogleFonts.dmSans(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.navy)),
-              const SizedBox(height: 4),
-              Text('Coming soon', style: GoogleFonts.dmSans(fontSize: 14, color: AppColors.textMuted)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+//   @override
+//   Widget build(BuildContext context) {
+//     return DecoratedBox(
+//       decoration: const BoxDecoration(
+//         gradient: LinearGradient(
+//           begin: Alignment.topCenter,
+//           end: Alignment.bottomCenter,
+//           colors: [AppColors.bgTop, AppColors.bgBottom],
+//           stops: [0, 0.45],
+//         ),
+//       ),
+//       child: SafeArea(
+//         bottom: false,
+//         child: Center(
+//           child: Column(
+//             mainAxisSize: MainAxisSize.min,
+//             children: [
+//               AppIcon(icon, size: 44, color: AppColors.goldDark),
+//               const SizedBox(height: 12),
+//               Text(title, style: GoogleFonts.dmSans(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.navy)),
+//               const SizedBox(height: 4),
+//               Text('Coming soon', style: GoogleFonts.dmSans(fontSize: 14, color: AppColors.textMuted)),
+//             ],
+//           ),
+//         ),
+//       ),
+//     );
+//   }
+//}

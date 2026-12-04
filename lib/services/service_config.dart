@@ -46,6 +46,8 @@ import 'package:vivahbharath_app/model/family_values_model.dart';
 import 'package:vivahbharath_app/model/forgot_currentpassword_sendotp_model.dart';
 import 'package:vivahbharath_app/model/forgot_currentpassword_verifyotp_model.dart';
 import 'package:vivahbharath_app/model/gender_model.dart';
+import 'package:vivahbharath_app/model/get_my_profile_model.dart';
+import 'package:vivahbharath_app/model/get_privacy_settings_model.dart';
 import 'package:vivahbharath_app/model/get_subscriptionmodel.dart';
 import 'package:vivahbharath_app/model/gotar_model.dart';
 import 'package:vivahbharath_app/model/hobbies_model.dart';
@@ -59,6 +61,7 @@ import 'package:vivahbharath_app/model/income_model.dart';
 // import 'package:vivahbharath_app/model/interest_recevied_model.dart';
 //import 'package:vivahbharath_app/model/interest_send_model.dart';
 import 'package:vivahbharath_app/model/job_industries_model.dart';
+import 'package:vivahbharath_app/model/keyword_search_model.dart';
 import 'package:vivahbharath_app/model/marital_statuses_model.dart';
 import 'package:vivahbharath_app/model/mother_tongue.dart';
 import 'package:vivahbharath_app/model/new_matches_model.dart';
@@ -1358,6 +1361,26 @@ class ServiceConfig {
       );
     }
   }
+
+
+
+  Future<Result> keywordSearch(String keyword) async {
+    Result res = await BaseClient.post('search-keyword',body: {
+      "keyword" : keyword
+    });
+    if(res.isError){
+      ErrorResponseModel errorResponseModel = ErrorResponseModel(
+        errorMessage: "OOps...!, Something went wrong"
+      );
+      return Result.error(errorResponseModel);
+    } else {
+      var response = res.asValue!.value;
+      KeywordSearchModel keywordSearchModel = KeywordSearchModel.fromJson(response);
+      debugPrint("Keyword search : $response");
+      return Result.value(keywordSearchModel);
+    }
+  }
+  
  
   Future<Result> getDashboard() async {
     Result res = await BaseClient.get('home');
@@ -1654,6 +1677,49 @@ class ServiceConfig {
           ),
         ),
       );
+    }
+  }
+
+
+  Future<Result> getPrivacySettings() async {
+    try {
+      Result res = await BaseClient.get('privacy-settings');
+      if (res.isError) {
+        ErrorResponseModel errorResponseModel = ErrorResponseModel(
+          errorMessage: 'OOps...!, Something went wrong',
+        );
+        return Result.error(errorResponseModel);
+      } else {
+        var response = res.asValue!.value;
+        GetPrivacySettingsModel getPrivacySettingsModel =
+            GetPrivacySettingsModel.fromJson(response);
+        return Result.value(getPrivacySettingsModel);
+      }
+    } on AppException catch (e) {
+      debugPrint('get privacy settings error: ${e.message}');
+      return Result.error(
+        ErrorResponseModel(
+          errorMessage: _extractErrorMessage(
+            e.message,
+            fallback: 'Something went wrong. Please try again',
+          ),
+        ),
+      );
+    }
+  }
+
+
+  Future<Result> getMyProfile() async {
+    Result res = await BaseClient.get('my-profile');
+    if(res.isError) {
+      ErrorResponseModel errorResponseModel = ErrorResponseModel(
+        errorMessage: 'OOps...!, Something went wrong',
+      );
+      return Result.error(errorResponseModel);
+    } else {
+      var response = res.asValue!.value;
+      GetMyProfileModel getMyProfileModel = GetMyProfileModel.fromJson(response);
+      return Result.value(getMyProfileModel);
     }
   }
 

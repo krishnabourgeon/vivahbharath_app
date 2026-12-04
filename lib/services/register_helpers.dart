@@ -124,8 +124,8 @@ Future<bool> resolveSubscriptionChosen({bool? fromApi}) async {
     final res = await ServiceConfig().getDashboard();
     if (!res.isValue) return true;
     final sub = (res.asValue!.value as DashboardModel).subscription;
-    final plan = sub?.planName?.toString().trim() ?? '';
-    final chosen = (sub?.isPremium ?? false) || plan.isNotEmpty;
+    final plan = sub.planName.toString().trim();
+    final chosen = (sub.isPremium) || plan.isNotEmpty;
     await SharedPreferenceHelper.saveSubscriptionChosen(chosen);
     return chosen;
   } catch (e) {

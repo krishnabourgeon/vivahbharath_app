@@ -193,8 +193,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         .read<HomeProvider>()
         .dashboardModel
         ?.subscription
-        ?.planName
-        ?.toString()
+        .planName
+        .toString()
         .trim()
         .toLowerCase();
     if (plan == null || plan.isEmpty) return null;

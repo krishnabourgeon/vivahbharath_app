@@ -4,10 +4,9 @@ import 'package:vivahbharath_app/model/chat_model.dart';
 import 'package:vivahbharath_app/model/dashboard_model.dart';
 import 'package:vivahbharath_app/model/all_matches_model.dart';
 import 'package:vivahbharath_app/model/error_response_model.dart';
+import 'package:vivahbharath_app/model/keyword_search_model.dart';
 import 'package:vivahbharath_app/model/match_profile.dart';
 import 'package:vivahbharath_app/model/new_matches_model.dart';
-import 'package:vivahbharath_app/model/privacy_settings_body.dart';
-import 'package:vivahbharath_app/model/privacy_settings_model.dart';
 import 'package:vivahbharath_app/model/profile_id_search_model.dart';
 import 'package:vivahbharath_app/model/shortlist_model.dart';
 import 'package:vivahbharath_app/model/shortlisted_by_you_model.dart';
@@ -24,31 +23,9 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
   ShortlistedByYouMatchesModel? shortlistedByYouModel;
   ShortlistedByYouMatchesModel? shortlistedYouMatchesModel;
   ChatModel? chatModel;
-  // InterestReceivedAllModel? interestReceivedAllModel;
-  // InterestReceivedModel? interestReceivedModel;
-  //InterestSentModel? interestSendModel;
-  // InboxInterestModel? inboxInterestModel;
-  // RespondInterestModel? respondInterestModel;
-  // RequestModel? requestModel;
-  // RespondRequestModel? respondRequestModel;
-  // WithdrawRequestModel? withdrawRequestModel;
-  // InboxRequestModel? inboxRequestModel;
-  // DeleteformeRequestModel? deleteForMeRequestModel;
-  // DeleteWithdrawRequestModel? deleteWithdrawRequestModel;
   ShortListModel? shortListModel;
-  // ContactsViewedByMeModel? contactsViewedByMeModel;
-  // ContactsViewedYouModel? contactsViewedYouModel;
-  // OnlineMatchesModel? onlineMatchesModel;
-  // ProfessionMatchesModel? professionMatchesModel;
-  // EducationMatchesModel? educationMatchesModel;
-  // FamilyMatchesModel? familyMatchesModel;
-  // ReligionMatchesModel? religionMatchesModel;
-  // DontShowMatchesModel? dontshowMatchesModel;
-  // DontShowModel? dontShowModel;
-  // SendInterestModel? sendInterestModel;
-  // WithdrawModel? withdrawModel;
-  // SendRequestModel? sendRequestModel;
   ProfileIdSearchModel? profileIdSearchModel;
+  KeywordSearchModel? keywordSearchModel;
   
 
 
@@ -332,414 +309,6 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
     }
   }
 
-//   Future<void> requestSend(String requesttype,int receiverid) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if (network) {
-//       try {
-//         var res = await serviceConfig.requestSend(requesttype, receiverid);
-//         if (res.isValue) {
-//           sendRequestModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in request send: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-
-
-//   Future<void> respondRequest(String requestid, String status) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network) {
-//       try{
-//         var res = await serviceConfig.respondRequest(requestid, status);
-//         if(res.isValue){
-//           respondRequestModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in respond request: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-//   Future<void> getRequest(String direction, String status, String type) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network) {
-//       try{
-//         var res = await serviceConfig.getRequest(direction, status, type);
-//         if(res.isValue){
-//           inboxRequestModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in respond request: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-
-//   Future<void> withdrawRequest(String requestid) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network) {
-//       try{
-//         var res = await serviceConfig.withdrawRequest(requestid);
-//         if(res.isValue){
-//           withdrawRequestModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in withdraw request: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-
-//   Future<void> deleteForMeRequest(String requestid, int receiverid ,String requestType) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network) {
-//       try{
-//         var res = await serviceConfig.deleteForMe(requestid,receiverid,requestType);
-//         if(res.isValue){
-//           deleteForMeRequestModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in delete for me request: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-//   Future<void> deleteWithdrawRequest(String requestid, int receiverid ,String requestType) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network) {
-//       try{
-//         var res = await serviceConfig.deleteWithdrawRequest(requestid,receiverid,requestType);
-//         if(res.isValue){
-//           deleteWithdrawRequestModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in delete withdraw request: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-
-
-//   Future<void> contactsViewedByMe() async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if (network) {
-//       try {
-//         var res = await serviceConfig.contactsViewedByMe();
-//         if (res.isValue) {
-//           contactsViewedByMeModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in contacts viewed by me: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-
-//   Future<void> contactsViewedByYou() async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if (network) {
-//       try {
-//         var res = await serviceConfig.contactsViewedByYou();
-//         if (res.isValue) {
-//           contactsViewedYouModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in contacts viewed by you: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-// Future<void> onlineMatches() async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if (network) {
-//       try {
-//         var res = await serviceConfig.onlineMatches();
-//         if (res.isValue) {
-//           onlineMatchesModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in online matches: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-
-//   Future<void> professionMatches() async { 
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if (network) {
-//       try {
-//         var res = await serviceConfig.professionMatches();
-//         if (res.isValue) {
-//           professionMatchesModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in profession matches: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-    
-//   }
-
-
-//   Future<void> educationMatches() async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network){
-//       try{
-//         var res = await serviceConfig.educationMatches();
-//         if (res.isValue) {
-//           educationMatchesModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in education matches: $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-//   Future<void> familyMatches() async{
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network){
-//       try{
-//         var res = await serviceConfig.familyMatches();
-//         if(res.isValue){
-//           familyMatchesModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in family matches: $e');
-//         updateLoadState(LoaderState.loaded);
-        
-//       }
-//     }
-//   }
-
-
-
-//     Future<void> religionMatches() async{
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network){
-//       try{
-//         var res = await serviceConfig.religionMatches();
-//         if(res.isValue){
-//           religionMatchesModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in religion matches: $e');
-//         updateLoadState(LoaderState.loaded);
-        
-//       }
-//     }
-//   }
-
-
-//   Future<void> dontShowMatches() async{
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network){
-//       try{
-//         var res = await serviceConfig.dontshowMatches();
-//         if(res.isValue){
-//           dontshowMatchesModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint("exception in don't show matches: $e");
-//         updateLoadState(LoaderState.loaded);
-        
-//       }
-//     }
-//   }
-
-//   Future<void> inboxMatches(String direction, String status) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network){
-//       try{
-//         var res = await serviceConfig.inboxInterest(direction, status);
-//         if(res.isValue){
-//           inboxInterestModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint("exception in inbox interest: $e");
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-
-
-//   Future<void> dontShow(String userid) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network){
-//       try{
-//         var res = await serviceConfig.dontShow(userid);
-//         if(res.isValue){
-//           dontShowModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-//           notifyListeners();
-//         } else {
-//           updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in dontshow : $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-
-//   Future<void> sendInterest(int receiverid) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network){
-//       try{
-//         var res = await serviceConfig.sendInterest(receiverid);
-//         if(res.isValue){
-//           sendInterestModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-//           notifyListeners();
-//         } else {
-//            updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in dontshow : $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   }
-
-//   Future<void> respondInterest(String status, String userid) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network){
-//       try{
-//         var res = await serviceConfig.respondInterest(status, userid);
-//         if(res.isValue){
-//           respondInterestModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-//           notifyListeners();
-//         } else {
-//            updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in dontshow : $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   } 
-
-
-//     Future<void> withdraw(String withdraw) async {
-//     updateLoadState(LoaderState.loading);
-//     final network = await CommonFunctions.checkInternetConnection();
-//     if(network){
-//       try{
-//         var res = await serviceConfig.withdraw(withdraw);
-//         if(res.isValue){
-//           withdrawModel = res.asValue!.value;
-//           updateLoadState(LoaderState.loaded);
-//           notifyListeners();
-//         } else {
-//            updateLoadState(LoaderState.loaded);
-//         }
-//       } catch (e) {
-//         debugPrint('exception in dontshow : $e');
-//         updateLoadState(LoaderState.loaded);
-//       }
-//     }
-//   } 
 
   // ── Profile ID search (GET search/profile/{id}) ───────────────────────────
   // Own flags instead of [loaderState], which every other call also flips.
@@ -803,43 +372,26 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
     return result;
   }
 
-
-
-  PrivacySettingsModel? privacySettingsModel;
-  String? privacySettingsError;
-
-  /// Saves the member's privacy flags (POST privacy-settings). On success
-  /// [privacySettingsModel] holds the server's saved state; on failure
-  /// [privacySettingsError] holds a message to show.
-  ///
-  /// TODO: there is no known endpoint to READ the current settings (GET
-  /// privacy-settings returns 405). Add a fetch here once the backend
-  /// exposes one; until then the screen seeds from [privacySettingsModel].
-  Future<bool> privacySettings(PrivacySettingsBody body) async {
+  Future<void> keywordSearch(String keyword) async {
     updateLoadState(LoaderState.loading);
     final network = await CommonFunctions.checkInternetConnection();
-    if (!network) {
-      privacySettingsError = 'No internet connection';
-      updateLoadState(LoaderState.loaded);
-      return false;
-    }
-    try {
-      var res = await serviceConfig.privacySettings(body);
-      final result = res.asValue?.value ?? res.asError?.error;
-      if (result is PrivacySettingsModel) {
-        privacySettingsModel = result;
-        privacySettingsError = null;
-      } else if (result is ErrorResponseModel) {
-        privacySettingsError = result.errorMessage ?? 'Something went wrong';
+    if(network){
+      try{
+        var res = await serviceConfig.keywordSearch(keyword);
+        if(res.isValue){
+          keywordSearchModel = res.asValue!.value;
+          updateLoadState(LoaderState.loaded);
+
+          notifyListeners();
+        } else {
+          updateLoadState(LoaderState.loaded);
+        }
+      } catch (e) {
+        debugPrint('exception in family matches: $e');
+        updateLoadState(LoaderState.loaded);
+
       }
-      updateLoadState(LoaderState.loaded);
-      notifyListeners();
-      return res.isValue;
-    } catch (e) {
-      debugPrint('exception in privacySettings: $e');
-      privacySettingsError = 'Something went wrong. Please try again';
-      updateLoadState(LoaderState.loaded);
-      return false;
     }
   }
+
 }

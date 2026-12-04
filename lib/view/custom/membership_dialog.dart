@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:vivahbharath_app/view/custom/app_colors.dart';
 
 /// One quota row in the membership popup ("Interests · 1 of 200 used").
 class MembershipQuota {
@@ -32,9 +33,9 @@ const List<MembershipQuota> defaultMembershipQuotas = [
   MembershipQuota(label: 'Messages', icon: Icons.chat_bubble_outline_rounded),
 ];
 
-const _coralA = Color(0xFFF07A5F);
-const _coralB = Color(0xFFD9533F);
-const _coral = Color(0xFFDE5B45);
+const _coralA = Color(0xFF1B6670);
+const _coralB = Color(0xFF0E4A55);
+const _coral = Color(0xFF2F858C);
 const _tint = Color(0xFFFDECE8);
 const _border = Color(0xFFF6D9D2);
 const _ink = Color(0xFF15263D);
@@ -137,7 +138,7 @@ class MembershipDialog extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 18, 8, 16),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [_coralA, _coralB],
+          colors: [AppColors.tealB, _coralB],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -165,7 +166,7 @@ class MembershipDialog extends StatelessWidget {
                         style: GoogleFonts.fraunces(
                             fontSize: 21,
                             fontWeight: FontWeight.w700,
-                            color: _ink)),
+                            color: Colors.white)),
                     if (validTill != null)
                       Container(
                         padding: const EdgeInsets.symmetric(

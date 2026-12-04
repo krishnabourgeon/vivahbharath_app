@@ -7,6 +7,9 @@ import 'package:vivahbharath_app/model/delete_trust_badge_model.dart';
 import 'package:vivahbharath_app/model/email_send_code_model.dart';
 import 'package:vivahbharath_app/model/email_verify_code_model.dart';
 import 'package:vivahbharath_app/model/error_response_model.dart';
+import 'package:vivahbharath_app/model/get_privacy_settings_model.dart';
+import 'package:vivahbharath_app/model/privacy_settings_body.dart';
+import 'package:vivahbharath_app/model/privacy_settings_model.dart';
 import 'package:vivahbharath_app/model/verification_status_model.dart';
 import 'package:vivahbharath_app/model/view_trust_badge_model.dart';
 import 'package:vivahbharath_app/services/provider_helper_class.dart';
@@ -19,11 +22,15 @@ class DrawerProvider extends ProviderHelperClass with ChangeNotifier {
   VerificationStatusModel? verificationStatusModel;
   EmailVerfiyCodeModel? emailVerfiyCodeModel;
   EmailSendCodeModel? emailSendCodeModel;
+  GetPrivacySettingsModel? getPrivacySettingsModel;
+  PrivacySettingsModel? privacySettingsModel;
   String? verificationStatusError;
   String? emailSendCodeError;
   String? emailVerifyCodeError;
   String? viewTrustBadgeError;
   String? deleteTrustBadgeError;
+  String? getPrivacySettinsError;
+  String? privacySettingsError;
 
 
   Future<bool> addTrustBadge({
@@ -205,6 +212,65 @@ class DrawerProvider extends ProviderHelperClass with ChangeNotifier {
       return false;
     }
   }
+
+  Future<bool> privacySettings(PrivacySettingsBody body) async {
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if (!network) {
+      privacySettingsError = 'No internet connection';
+      updateLoadState(LoaderState.loaded);
+      return false;
+    }
+    try {
+      var res = await serviceConfig.privacySettings(body);
+      final result = res.asValue?.value ?? res.asError?.error;
+      if (result is PrivacySettingsModel) {
+        privacySettingsModel = result;
+        privacySettingsError = null;
+      } else if (result is ErrorResponseModel) {
+        privacySettingsError = result.errorMessage ?? 'Something went wrong';
+      }
+      updateLoadState(LoaderState.loaded);
+      notifyListeners();
+      return res.isValue;
+    } catch (e) {
+      debugPrint('exception in privacySettings: $e');
+      privacySettingsError = 'Something went wrong. Please try again';
+      updateLoadState(LoaderState.loaded);
+      return false;
+    }
+  }
+
+  
+  Future<bool> getPrivacySettings() async {
+    getPrivacySettinsError = null;
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if(!network){
+      getPrivacySettinsError = 'No internet connection';
+      updateLoadState(LoaderState.loaded);
+      return false;
+    }
+    try{
+      var res = await serviceConfig.getPrivacySettings();
+      final result = res.asValue?.value ?? res.asError?.error;
+      if(result is GetPrivacySettingsModel) {
+        getPrivacySettingsModel = result;
+        getPrivacySettinsError = null;
+      } else if(result is ErrorResponseModel){
+        getPrivacySettinsError = result.errorMessage ?? 'Something went wrong';
+      }
+      updateLoadState(LoaderState.loaded);
+      notifyListeners();
+      return res.isValue;
+    } catch (e) {
+      debugPrint('exception in getPrivacySettings: $e');
+      getPrivacySettinsError = 'Something went wrong. Please try again';
+      updateLoadState(LoaderState.loaded);
+      return false;
+    }
+  } 
+
 
   @override
   void updateLoadState(LoaderState state) {
