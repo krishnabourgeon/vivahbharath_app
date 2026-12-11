@@ -1318,6 +1318,10 @@
 // }
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:vivahbharath_app/model/edit_profile_body.dart';
+import 'package:vivahbharath_app/provider/drawer_provider.dart';
+import 'package:vivahbharath_app/services/register_helpers.dart';
 import 'package:vivahbharath_app/services/search_options.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
@@ -1331,8 +1335,12 @@ import 'search_screen.dart'; // SearchTopBar, SelectField, MultiSelectField, sea
 const kChildren = ['0', '1', '2', '3', '4', '5'];
 const kYesNo = ['No', 'Yes'];
 final kTotalMembers = [for (var i = 1; i <= 15; i++) '$i'];
-const kParentOccupation = ['Employed', 'Business', 'Retired', 'Homemaker', 'Not employed', 'Passed away'];
+// Parent occupations use the API occupation list (same as registration).
 const kHoroscopeMatch = ['Important', 'Preferable', 'Not Necessary', "Don't Want"];
+
+/// API match_type_id order (same as registration): 1 Important, 2 Preferable,
+/// 3 Don't want, 4 Not necessary.
+const _kMatchTypeOrder = ['important', 'preferable', "don't want", 'not necessary'];
 
 /// Sample profile — replace with the logged-in member's data.
 Map<String, Object?> sampleProfile() => {
@@ -1483,6 +1491,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> with ApiOptionsSt
   ProfileSection? _open = ProfileSection.about;
   final Map<String, TextEditingController> _text = {};
 
+  /// Section whose changes are being sent to the API.
+  ProfileSection? _saving;
+
   /// Location groups: each has its own country → state → city chain.
   static const _places = ['native', 'perm', 'cur', 'work'];
 
@@ -1504,6 +1515,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> with ApiOptionsSt
     'qualification': 'education',
     'employment': 'employment',
     'occupation': 'occupation',
+    'fatherJob': 'occupation',
+    'motherJob': 'occupation',
     'residential': 'residential',
     'income': 'income',
     'languages': 'languages',
@@ -1578,7 +1591,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> with ApiOptionsSt
     syncOptionValues();
   }
 
-  void _save(ProfileSection s) {
+  Future<void> _save(ProfileSection s) async {
+    if (_saving != null) return;
     final missing = [
       for (final k in s.requiredKeys)
         if (_draft[k] == null || _draft[k] == '') k,
@@ -1587,16 +1601,146 @@ class _EditProfileScreenState extends State<EditProfileScreen> with ApiOptionsSt
       _snack('Please fill the fields marked *');
       return;
     }
+    FocusScope.of(context).unfocus();
+
+    final drawer = context.read<DrawerProvider>();
+    setState(() => _saving = s);
+    final ok = await drawer.editProfile(_bodyFor(s));
+    if (!mounted) return;
+
+    if (!ok) {
+      setState(() => _saving = null);
+      _snack(drawer.editProfileError ?? 'Something went wrong. Please try again');
+      return;
+    }
     setState(() {
       for (final k in s.keys) {
         final v = _draft[k];
         _saved[k] = v is Set<String> ? {...v} : v;
       }
+      _saving = null;
       _open = null;
     });
-    // TODO: send the section's keys to your API.
     _snack('${s.title} saved');
   }
+
+  // ── Request body ─────────────────────────────────────────────────────────
+  /// API id of the option picked for [key] (null when nothing is picked).
+  int? _id(String key) => options.of(_sources[key]!).idOf(_v<String>(key));
+
+  /// API ids of the options picked for a multi-select [key].
+  List<int> _ids(String key) => options.idsOf(_sources[key]!, _v<Set<String>>(key) ?? const {});
+
+  /// Trimmed text of [key], or null when empty.
+  String? _str(String key) {
+    final t = (_draft[key] as String?)?.trim();
+    return (t == null || t.isEmpty) ? null : t;
+  }
+
+  /// 'Yes' → 1, 'No' → 0, nothing picked → null.
+  int? _yesNo(String key) => switch (_v<String>(key)) {
+    'Yes' => 1,
+    'No' => 0,
+    _ => null,
+  };
+
+  int? _count(String key) => switch (_draft[key]) {
+    final int n => n,
+    final String s => int.tryParse(s),
+    _ => null,
+  };
+
+  int? _matchTypeId() {
+    final i = _kMatchTypeOrder.indexOf((_v<String>('horoMatch') ?? '').toLowerCase());
+    return i < 0 ? null : i + 1;
+  }
+
+  /// 24-hour "HH:mm".
+  String? _birthTime() {
+    final t = _v<TimeOfDay>('birthTime');
+    if (t == null) return null;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(t.hour)}:${two(t.minute)}';
+  }
+
+  /// Request with only the fields of section [s]; the rest are left out so
+  /// the server keeps their current values.
+  EditProfileBody _bodyFor(ProfileSection s) => switch (s) {
+    ProfileSection.about => EditProfileBody(about: _str('about')),
+    ProfileSection.basic => EditProfileBody(
+      name: _str('name'),
+      dob: _v<DateTime>('dob'),
+      height: measureValue(_v<String>('height'))?.toDouble(),
+      weight: measureValue(_v<String>('weight')),
+      maritalStatusId: _id('marital'),
+      childCount: _count('children'),
+      dietId: _id('diet'),
+      smokingHabitId: _id('smoking'),
+      drinkingHabitId: _id('drinking'),
+      havePet: _yesNo('pet'),
+      hobbies: _ids('hobbies'),
+    ),
+    ProfileSection.physical => EditProfileBody(
+      bodyTypeId: _id('bodyType'),
+      skinTypeId: _id('skinType'),
+      bloodGroupId: _id('bloodGroup'),
+      majorSurgery: _yesNo('surgery'),
+      disabilityStatus: _yesNo('disability'),
+      disabilityDesc: _str('physicalNote'),
+    ),
+    ProfileSection.religion => EditProfileBody(
+      religionId: _id('religion'),
+      casteId: _id('caste'),
+      subCasteId: _id('subCaste'),
+      gotraId: _id('gotra'),
+    ),
+    ProfileSection.location => EditProfileBody(
+      nativeCountryId: _id('nativeCountry'),
+      nativeStateId: _id('nativeState'),
+      nativeDistrictId: _id('nativeCity'),
+      permanentCountryId: _id('permCountry'),
+      permanentStateId: _id('permState'),
+      permanentDistrictId: _id('permCity'),
+      currentCountryId: _id('curCountry'),
+      currentStateId: _id('curState'),
+      currentDistrictId: _id('curCity'),
+    ),
+    ProfileSection.career => EditProfileBody(
+      highestEducationId: _id('qualification'),
+      educationDesc: _str('educationNote'),
+      jobIndustryId: _id('employment'),
+      occupationId: _id('occupation'),
+      workingCountryId: _id('workCountry'),
+      workingStateId: _id('workState'),
+      workingDistrictId: _id('workCity'),
+      residentialStatusId: _id('residential'),
+      incomeId: _id('income'),
+      languages: _ids('languages'),
+    ),
+    ProfileSection.family => EditProfileBody(
+      familyStatusId: _id('familyStatus'),
+      familyTypeId: _id('familyType'),
+      familyValueId: _id('familyValues'),
+      familyPropertyValueId: _id('familyProperty'),
+      membersCount: _count('totalMembers'),
+      fatherJobId: _id('fatherJob'),
+      motherJobId: _id('motherJob'),
+      brotherCount: _count('brothers') ?? 0,
+      brotherMarriedCount: _count('brothersMarried') ?? 0,
+      sisterCount: _count('sisters') ?? 0,
+      sisterMarriedCount: _count('sistersMarried') ?? 0,
+    ),
+    ProfileSection.horoscope => EditProfileBody(
+      dobHoroscope: _v<DateTime>('horoDob'),
+      birthTime: _birthTime(),
+      birthPlace: _str('birthPlace'),
+      starId: _id('birthStar'),
+      isSudhaJathakam: _yesNo('sudha'),
+      isDoshaJathakam: _yesNo('dosha'),
+      starMatch: _yesNo('starMatchOnly'),
+      matchTypeId: _matchTypeId(),
+    ),
+  };
 
   void _snack(String msg) {
     ScaffoldMessenger.of(context)
@@ -1656,6 +1800,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> with ApiOptionsSt
                         open: _open == s,
                         onToggle: () => setState(() => _open = _open == s ? null : s),
                         onCancel: () => _cancel(s),
+                        saving: _saving == s,
                         onSave: () => _save(s),
                         child: _sectionBody(s),
                       ),
@@ -1785,8 +1930,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> with ApiOptionsSt
           _select('Family Values', 'familyValues'),
           _select('Family Property', 'familyProperty'),
           _select('Total Members', 'totalMembers', options: kTotalMembers, hint: 'Total family members'),
-          _select("Father's Occupation", 'fatherJob', options: kParentOccupation),
-          _select("Mother's Occupation", 'motherJob', options: kParentOccupation),
+          _select("Father's Occupation", 'fatherJob'),
+          _select("Mother's Occupation", 'motherJob'),
           const _GroupTitle('Siblings'),
           _Counter(
             label: 'Brothers',
@@ -2092,6 +2237,7 @@ class _Accordion extends StatelessWidget {
     required this.onToggle,
     required this.onCancel,
     required this.onSave,
+    this.saving = false,
     required this.child,
   });
 
@@ -2103,6 +2249,7 @@ class _Accordion extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onCancel;
   final VoidCallback onSave;
+  final bool saving;
   final Widget child;
 
   @override
@@ -2190,17 +2337,23 @@ class _Accordion extends StatelessWidget {
                                 foreground: AppColors.navy,
                                 background: Colors.white,
                                 borderColor: AppColors.fieldBorder,
-                                onTap: onCancel,
+                                onTap: saving ? null : onCancel,
                               ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: PillButton(
-                                label: 'Save changes',
-                                icon: const SizedBox.shrink(),
+                                label: saving ? 'Saving…' : 'Save changes',
+                                icon: saving
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                    : const SizedBox.shrink(),
                                 foreground: Colors.white,
                                 gradient: kTealGradient,
-                                onTap: onSave,
+                                onTap: saving ? null : onSave,
                               ),
                             ),
                           ],

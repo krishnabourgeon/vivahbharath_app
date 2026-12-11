@@ -1,10 +1,14 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:vivahbharath_app/function.dart';
-import 'package:vivahbharath_app/provider/register_provider.dart';
+import 'package:vivahbharath_app/model/my_photos_model.dart' show Photo;
+import 'package:vivahbharath_app/provider/drawer_provider.dart';
+import 'package:vivahbharath_app/services/app_config.dart';
+import 'package:vivahbharath_app/services/face_validator.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/image_adjust_dialog.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
@@ -12,8 +16,18 @@ import 'package:vivahbharath_app/view/dashboard/search_screen.dart';
 
 /// One photo slot (Profile photo, Close-Up, Full length …).
 class PhotoSlot {
-  PhotoSlot(this.label, {this.image, this.filled = false});
+  PhotoSlot(this.label,
+      {this.image, this.filled = false, this.typeId, this.imageId});
   final String label;
+
+  /// Photo type id from `my-photos` (used when uploading this slot).
+  final int? typeId;
+
+  /// Server id of the photo currently in this slot, if any.
+  dynamic imageId;
+
+  /// Newly picked (face-checked) file waiting to be uploaded.
+  File? file;
 
   /// The picked / uploaded image. If [filled] is true and this is null, the
   /// illustrated avatar is shown (sample data).
@@ -63,8 +77,11 @@ class _ManagePhotosScreenState extends State<ManagePhotosScreen> {
   /// Slot 0 is the profile photo. Filled from the API's image types when
   /// no slots are passed in.
   late List<PhotoSlot> _slots = widget.slots ?? [];
+  late String _name = widget.name;
   bool _saving = false;
   bool _loading = false;
+  bool _checking = false; // face check running
+  final _picker = ImagePicker();
 
   @override
   void initState() {
@@ -72,21 +89,54 @@ class _ManagePhotosScreenState extends State<ManagePhotosScreen> {
     if (_slots.isEmpty) CommonFunctions.afterInit(_loadSlots);
   }
 
-  /// One empty slot per photo type returned by the server.
+  /// Loads the user's photo slots (filled and empty) from `my-photos`.
   Future<void> _loadSlots() async {
-    final rp = context.read<RegisterProvider>();
+    final dp = context.read<DrawerProvider>();
     setState(() => _loading = true);
-    await rp.getImageTypes();
+    final ok = await dp.myPhotos();
     if (!mounted) return;
+    final data = ok ? dp.myPhotosModel?.data : null;
+    final photos = [...?data?.photos];
+
+    // The main image always goes in slot 0 (the profile photo slot).
+    final mainIdx = photos.indexWhere((p) =>
+        p.isMainImage == true ||
+        (data?.mainTypeId != null && p.typeId == data!.mainTypeId));
+    if (mainIdx > 0) photos.insert(0, photos.removeAt(mainIdx));
+
     setState(() {
+      if ((data?.name ?? '').trim().isNotEmpty) _name = data!.name!.trim();
       _slots = [
-        for (final t in rp.imageTypesModel?.imageTypes ?? []) PhotoSlot(t.name),
+        for (final p in photos) _slotFromPhoto(p, mainUrl: data?.mainImageUrl),
       ];
       _loading = false;
     });
     if (_slots.isEmpty) {
-      _snack('Could not load photo types. Please check your connection.');
+      _snack(dp.myPhotosError ??
+          'Could not load your photos. Please check your connection.');
     }
+  }
+
+  PhotoSlot _slotFromPhoto(Photo p, {dynamic mainUrl}) {
+    final url = _resolveUrl(p.imageUrl) ??
+        (p.isMainImage == true ? _resolveUrl(mainUrl) : null);
+    final has = p.hasPhoto == true || url != null;
+    return PhotoSlot(
+      (p.label ?? p.typeName ?? 'Photo').trim(),
+      typeId: p.typeId,
+      imageId: p.imageId,
+      image: url == null ? null : NetworkImage(url),
+      filled: has,
+    );
+  }
+
+  /// Absolute image URL; relative paths are resolved against the API host.
+  static String? _resolveUrl(dynamic v) {
+    final s = v?.toString().trim() ?? '';
+    if (s.isEmpty || s == 'null') return null;
+    if (s.startsWith('http')) return s;
+    final host = Uri.parse(AppConfig.baseUrl).replace(path: '/');
+    return host.resolve(s.startsWith('/') ? s.substring(1) : s).toString();
   }
 
   int get _filled => _slots.where((s) => s.filled).length;
@@ -124,65 +174,79 @@ class _ManagePhotosScreenState extends State<ManagePhotosScreen> {
 
 
 
-    Future<void> _pick(int i) async {
-    // Profile photo (slot 0): pick + adjust/crop inside this screen.
-    if (i == 0) {
-      try {
-        final x = await ImagePicker().pickImage(
-          source: ImageSource.gallery,
-          imageQuality: 90,
-          maxWidth: 1600,
-        );
-        if (x == null || !mounted) return;
+  /// Picks a photo for slot [i], lets the user crop the profile photo, and
+  /// checks that the picture shows a face (same rules as registration).
+  Future<void> _pick(int i) async {
+    if (_checking) return;
+    try {
+      final x = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1600,
+      );
+      if (x == null || !mounted) return;
+      var path = x.path;
+
+      // Profile photo (slot 0): let the user adjust / crop it first.
+      if (i == 0) {
         final bytes = await x.readAsBytes();
         if (!mounted) return;
         final cropped = await showImageAdjustDialog(context, bytes);
         if (cropped == null || !mounted) return; // user tapped Cancel
-        setState(() {
-          _slots[0].image = MemoryImage(cropped);
-          _slots[0].filled = true;
-        });
-      } catch (e) {
-        debugPrint('pick profile photo failed: $e');
-        _snack('Could not open your gallery');
+        path = (await saveCroppedToTemp(cropped)).path;
       }
-      return;
-    }
 
-    // Other slots: unchanged behaviour.
-    if (widget.onPick == null) {
-      _snack('Connect a photo picker with onPick');
-      return;
+      // Profile photo must have exactly one face; others need at least one.
+      setState(() => _checking = true);
+      final result = await FaceValidator.check(path, requireSingle: i == 0);
+      if (!mounted) return;
+      setState(() => _checking = false);
+      if (result != FaceCheckResult.ok) {
+        _snack(FaceValidator.message(result));
+        return;
+      }
+
+      setState(() {
+        _slots[i].file = File(path);
+        _slots[i].image = FileImage(File(path));
+        _slots[i].filled = true;
+      });
+    } catch (e) {
+      debugPrint('pick photo failed: $e');
+      if (mounted) setState(() => _checking = false);
+      _snack('Could not open your gallery');
     }
-    final img = await widget.onPick!(_slots[i].label);
-    if (img == null || !mounted) return;
-    setState(() {
-      _slots[i].image = img;
-      _slots[i].filled = true;
-    });
   }
 
   void _remove(int i) {
     final s = _slots[i];
-    final (img, filled) = (s.image, s.filled);
+    final (img, filled, id, file) = (s.image, s.filled, s.imageId, s.file);
     setState(() {
       s.image = null;
       s.filled = false;
+      s.imageId = null;
+      s.file = null;
     });
     _snack('${s.label} removed', onUndo: () => setState(() {
           s.image = img;
           s.filled = filled;
+          s.imageId = id;
+          s.file = file;
         }));
   }
 
   void _makeProfile(int i) {
     final a = _slots[0], b = _slots[i];
     setState(() {
-      final (img, filled) = (a.image, a.filled);
+      final (img, filled, id, file) = (a.image, a.filled, a.imageId, a.file);
       a.image = b.image;
       a.filled = b.filled;
+      a.imageId = b.imageId;
+      a.file = b.file;
       b.image = img;
       b.filled = filled;
+      b.imageId = id;
+      b.file = file;
     });
     _snack('Profile photo updated');
   }
@@ -254,6 +318,48 @@ class _ManagePhotosScreenState extends State<ManagePhotosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        _buildScaffold(),
+        if (_checking)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black.withValues(alpha: 0.35),
+              child: const Center(
+                child: Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.all(Radius.circular(16)),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                        ),
+                        SizedBox(width: 14),
+                        Text(
+                          'Checking photo…',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildScaffold() {
     return Scaffold(
       backgroundColor: AppColors.bgBottom,
       // bottomNavigationBar:
@@ -278,7 +384,7 @@ class _ManagePhotosScreenState extends State<ManagePhotosScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   children: [
                     _Header(
-                      name: widget.name,
+                      name: _name,
                       slot: _slots.isEmpty ? null : _slots[0],
                       onChange: _slots.isEmpty ? null : () => _pick(0),
                     ),
@@ -292,7 +398,7 @@ class _ManagePhotosScreenState extends State<ManagePhotosScreen> {
                         child: TextButton.icon(
                           onPressed: _loadSlots,
                           icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Retry loading photo types'),
+                          label: const Text('Retry loading photos'),
                         ),
                       ),
                     const SizedBox(height: 16),
@@ -483,7 +589,23 @@ class _SlotImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (slot.image != null) {
-      return Image(image: slot.image!, fit: BoxFit.cover);
+      return Image(
+        image: slot.image!,
+        fit: BoxFit.cover,
+        loadingBuilder: (_, child, progress) => progress == null
+            ? child
+            : const Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+        errorBuilder: (_, _, _) => Center(
+          child: matchIcon(Icons.broken_image_outlined, 'broken image',
+              size: 32, color: AppColors.hint),
+        ),
+      );
     }
     if (slot.filled) return const CustomPaint(painter: AvatarPainter());
     return Center(

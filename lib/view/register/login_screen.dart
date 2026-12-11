@@ -106,6 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
       registrationCompleted: rp.signInModel?.data?.registrationCompleted ?? false,
       isApproved: rp.signInModel?.data?.isApproved,
       subscriptionChosen: rp.signInModel?.data?.subscriptionChosen,
+      userId: rp.signInModel?.data?.user?.id,
     );
   }
 

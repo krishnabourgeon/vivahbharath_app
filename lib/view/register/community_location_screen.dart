@@ -189,6 +189,8 @@
 //   }
 // }
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -259,17 +261,17 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
   Future<void> _init() async {
     setState(() => _busy = true);
     final rp = _rp;
-    await Future.wait([rp.getReligion(), rp.getGotar(), rp.getCountries()]);
+
+    // Independent top-level lists, all at once.
+    final top = await Future.wait([
+      rp.religionOpts(),
+      rp.gotraOpts(),
+      rp.countryOpts(),
+    ]);
     if (!mounted) return;
-    _religions = (rp.religionsModel?.religions ?? [])
-        .map((e) => Opt(e.id, e.name))
-        .toList();
-    _gotras = (rp.gotrasModel?.gotras ?? [])
-        .map((e) => Opt(e.id, e.name))
-        .toList();
-    _countries = (rp.countriesModel?.countries ?? [])
-        .map((e) => Opt(e.id, e.name))
-        .toList();
+    _religions = top[0];
+    _gotras = top[1];
+    _countries = top[2];
 
     // Default every location block to India / Kerala when nothing is picked.
     final india = _countries.match(_defaultCountry);
@@ -277,74 +279,72 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
     d.permCountry ??= india;
     d.curCountry ??= india;
 
-    // Coming back to this step: rebuild the dependent lists for what was picked.
-    _castes = await _fetchCastes(d.religion);
-    _subCastes = await _fetchSubCastes(d.caste);
-
-    _nativeStates = await _fetchStates(d.nativeCountry);
-    d.nativeState ??= _nativeStates.match(_defaultState);
-    _nativeDistricts = await _fetchDistricts(d.nativeState, _nativeStates);
-
-    _permStates = await _fetchStates(d.permCountry);
-    d.permState ??= _permStates.match(_defaultState);
-    _permDistricts = await _fetchDistricts(d.permState, _permStates);
-
-    _curStates = await _fetchStates(d.curCountry);
-    d.curState ??= _curStates.match(_defaultState);
-    _curDistricts = await _fetchDistricts(d.curState, _curStates);
+    // Community chain and the three location chains run in parallel. The
+    // provider caches by id, so the same country's states / state's
+    // districts are fetched only once even though three blocks ask.
+    await Future.wait([
+      () async {
+        _castes = await _fetchCastes(d.religion);
+        _subCastes = await _fetchSubCastes(d.caste);
+      }(),
+      () async {
+        _nativeStates = await _fetchStates(d.nativeCountry);
+        d.nativeState ??= _nativeStates.match(_defaultState);
+        _nativeDistricts = await _fetchDistricts(d.nativeState, _nativeStates);
+      }(),
+      () async {
+        _permStates = await _fetchStates(d.permCountry);
+        d.permState ??= _permStates.match(_defaultState);
+        _permDistricts = await _fetchDistricts(d.permState, _permStates);
+      }(),
+      () async {
+        _curStates = await _fetchStates(d.curCountry);
+        d.curState ??= _curStates.match(_defaultState);
+        _curDistricts = await _fetchDistricts(d.curState, _curStates);
+      }(),
+    ]);
     if (!mounted) return;
     setState(() => _busy = false);
     if (_religions.isEmpty || _countries.isEmpty) {
       showMsg('Could not load the form options. Please check your connection.');
+      return;
+    }
+
+    // Warm the caste cache for every religion in the background, so picking
+    // a religion shows its castes immediately.
+    for (final r in _religions) {
+      rp.casteOpts(r.id);
     }
   }
 
   Future<List<Opt>> _fetchCastes(String? religion) async {
     final id = _religions.idOf(religion);
-    if (id == null) return [];
-    final rp = _rp;
-    rp.castModel = null;
-    await rp.getCaste(id);
-    return (rp.castModel?.castes ?? []).map((e) => Opt(e.id, e.name)).toList();
+    return id == null ? [] : _rp.casteOpts(id);
   }
 
   Future<List<Opt>> _fetchSubCastes(String? caste) async {
     final id = _castes.idOf(caste);
-    if (id == null) return [];
-    final rp = _rp;
-    rp.subcastesModel = null;
-    await rp.getSubCast(id);
-    return (rp.subcastesModel?.subCastes ?? [])
-        .map((e) => Opt(e.id, e.name))
-        .toList();
+    return id == null ? [] : _rp.subCasteOpts(id);
   }
 
   Future<List<Opt>> _fetchStates(String? country) async {
     final id = _countries.idOf(country);
-    if (id == null) return [];
-    final rp = _rp;
-    rp.statesModel = null;
-    await rp.getStates(id);
-    return (rp.statesModel?.states ?? [])
-        .map((e) => Opt(e.id, e.name))
-        .toList();
+    return id == null ? [] : _rp.stateOpts(id);
   }
 
   Future<List<Opt>> _fetchDistricts(String? state, List<Opt> states) async {
     final id = states.idOf(state);
-    if (id == null) return [];
-    final rp = _rp;
-    rp.districtModel = null;
-    await rp.getDistrict(id);
-    return (rp.districtModel?.districts ?? [])
-        .map((e) => Opt(e.id, e.name))
-        .toList();
+    return id == null ? [] : _rp.districtOpts(id);
   }
 
-  /// Runs [job] with the loading overlay on.
+  /// Runs [job]. The loading overlay only appears if it takes a moment, so
+  /// cached lists don't flash it.
   Future<void> _run(Future<void> Function() job) async {
-    setState(() => _busy = true);
+    final overlay = Timer(const Duration(milliseconds: 150), () {
+      if (mounted) setState(() => _busy = true);
+    });
     await job();
+    overlay.cancel();
     if (mounted) setState(() => _busy = false);
   }
 
@@ -358,7 +358,10 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
       _castes = [];
       _subCastes = [];
     });
-    await _run(() async => _castes = await _fetchCastes(v));
+    await _run(() async {
+      final list = await _fetchCastes(v);
+      if (d.religion == v) _castes = list;
+    });
   }
 
   Future<void> _onCaste(String? v) async {
@@ -367,7 +370,10 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
       d.subCaste = null;
       _subCastes = [];
     });
-    await _run(() async => _subCastes = await _fetchSubCastes(v));
+    await _run(() async {
+      final list = await _fetchSubCastes(v);
+      if (d.caste == v) _subCastes = list;
+    });
   }
 
   Future<void> _onNativeCountry(String? v) async {
@@ -378,7 +384,10 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
       _nativeStates = [];
       _nativeDistricts = [];
     });
-    await _run(() async => _nativeStates = await _fetchStates(v));
+    await _run(() async {
+      final list = await _fetchStates(v);
+      if (d.nativeCountry == v) _nativeStates = list;
+    });
   }
 
   Future<void> _onNativeState(String? v) async {
@@ -387,9 +396,10 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
       d.nativeDistrict = null;
       _nativeDistricts = [];
     });
-    await _run(
-      () async => _nativeDistricts = await _fetchDistricts(v, _nativeStates),
-    );
+    await _run(() async {
+      final list = await _fetchDistricts(v, _nativeStates);
+      if (d.nativeState == v) _nativeDistricts = list;
+    });
   }
 
   Future<void> _onPermCountry(String? v) async {
@@ -400,7 +410,10 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
       _permStates = [];
       _permDistricts = [];
     });
-    await _run(() async => _permStates = await _fetchStates(v));
+    await _run(() async {
+      final list = await _fetchStates(v);
+      if (d.permCountry == v) _permStates = list;
+    });
   }
 
   Future<void> _onPermState(String? v) async {
@@ -409,9 +422,10 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
       d.permDistrict = null;
       _permDistricts = [];
     });
-    await _run(
-      () async => _permDistricts = await _fetchDistricts(v, _permStates),
-    );
+    await _run(() async {
+      final list = await _fetchDistricts(v, _permStates);
+      if (d.permState == v) _permDistricts = list;
+    });
   }
 
   Future<void> _onCurCountry(String? v) async {
@@ -422,7 +436,10 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
       _curStates = [];
       _curDistricts = [];
     });
-    await _run(() async => _curStates = await _fetchStates(v));
+    await _run(() async {
+      final list = await _fetchStates(v);
+      if (d.curCountry == v) _curStates = list;
+    });
   }
 
   Future<void> _onCurState(String? v) async {
@@ -431,9 +448,10 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
       d.curDistrict = null;
       _curDistricts = [];
     });
-    await _run(
-      () async => _curDistricts = await _fetchDistricts(v, _curStates),
-    );
+    await _run(() async {
+      final list = await _fetchDistricts(v, _curStates);
+      if (d.curState == v) _curDistricts = list;
+    });
   }
 
   /* ───────────────────────── submit ───────────────────────── */
@@ -660,6 +678,7 @@ class _CommunityLocationScreenState extends State<CommunityLocationScreen> {
                   controller: _addressCtrl,
                   hint: 'House name, street, locality',
                   maxLines: 3,
+                  formatters: [lettersOnlyFormatter],
                 ),
               ),
             ],

@@ -17,6 +17,7 @@ import 'package:vivahbharath_app/model/change_password_otp_model.dart';
 import 'package:vivahbharath_app/model/chat_model.dart';
 import 'package:vivahbharath_app/model/choices_model.dart';
 import 'package:vivahbharath_app/model/choose_subscription_model.dart';
+import 'package:vivahbharath_app/model/current_subscription_model.dart';
 import 'package:vivahbharath_app/model/community_location.dart';
 import 'package:vivahbharath_app/model/contacts_viewed_by_me_model.dart';
 import 'package:vivahbharath_app/model/contacts_viewed_you_model.dart';
@@ -33,6 +34,8 @@ import 'package:vivahbharath_app/model/diets_model.dart';
 import 'package:vivahbharath_app/model/district_model.dart';
 import 'package:vivahbharath_app/model/dont_show_matches_model.dart';
 import 'package:vivahbharath_app/model/dont_show_model.dart';
+import 'package:vivahbharath_app/model/edit_profile_body.dart';
+import 'package:vivahbharath_app/model/edit_profile_model.dart';
 import 'package:vivahbharath_app/model/education_matches_model.dart';
 import 'package:vivahbharath_app/model/education_model.dart';
 import 'package:vivahbharath_app/model/email_send_code_model.dart';
@@ -64,6 +67,7 @@ import 'package:vivahbharath_app/model/job_industries_model.dart';
 import 'package:vivahbharath_app/model/keyword_search_model.dart';
 import 'package:vivahbharath_app/model/marital_statuses_model.dart';
 import 'package:vivahbharath_app/model/mother_tongue.dart';
+import 'package:vivahbharath_app/model/my_photos_model.dart';
 import 'package:vivahbharath_app/model/new_matches_model.dart';
 import 'package:vivahbharath_app/model/occupations_model.dart';
 import 'package:vivahbharath_app/model/online_matches_model.dart';
@@ -80,6 +84,8 @@ import 'package:vivahbharath_app/model/request_model.dart';
 import 'package:vivahbharath_app/model/residiential_model.dart';
 import 'package:vivahbharath_app/model/respond_interest_model.dart';
 import 'package:vivahbharath_app/model/respond_request_model.dart';
+import 'package:vivahbharath_app/model/save_search_body.dart';
+import 'package:vivahbharath_app/model/save_search_model.dart';
 import 'package:vivahbharath_app/model/send_interest_model.dart';
 import 'package:vivahbharath_app/model/send_request_model.dart';
 import 'package:vivahbharath_app/model/shortlist_model.dart';
@@ -100,6 +106,7 @@ import 'package:vivahbharath_app/model/viewed_by_me_model.dart';
 import 'package:vivahbharath_app/model/viewed_me_model.dart';
 import 'package:vivahbharath_app/model/withdraw_model.dart';
 import 'package:vivahbharath_app/model/withdraw_request_model.dart';
+import 'api_message.dart';
 import 'app_exceptions.dart';
 import 'base_client.dart';
 import 'shared_preference_helper.dart';
@@ -217,6 +224,24 @@ class ServiceConfig {
     }
   }
 
+  /// Returns an error Result carrying the API message when a verify-OTP
+  /// response is a failure (e.g. `{status: false, message: Invalid OTP, data: null}`),
+  /// so it is not parsed into a model that requires `data`.
+  Result? _otpFailure(dynamic response) {
+    if (response is Map &&
+        (response['status'] == false || response['data'] is! Map)) {
+      final msg = response['message']?.toString().trim();
+      return Result.error(
+        ErrorResponseModel(
+          errorMessage: (msg == null || msg.isEmpty)
+              ? 'Invalid OTP. Please try again'
+              : msg,
+        ),
+      );
+    }
+    return null;
+  }
+
   Future<Result> signupverifyOtp(String mobilenumber, int otp) async {
     try {
       Result res = await BaseClient.post(
@@ -233,6 +258,8 @@ class ServiceConfig {
       } else {
         var response = res.asValue!.value;
         debugPrint('verify otp response $response');
+        final otpFailure = _otpFailure(response);
+        if (otpFailure != null) return otpFailure;
         SignUpVerifyOtpModel signupverifyOtpModel = SignUpVerifyOtpModel.fromJson(response);
         if (signupverifyOtpModel.data.token.isNotEmpty) {
           await SharedPreferenceHelper.saveToken(signupverifyOtpModel.data.token);
@@ -276,6 +303,8 @@ class ServiceConfig {
       } else {
         var response = res.asValue!.value;
         debugPrint('Sign in verify otp response $response');
+        final otpFailure = _otpFailure(response);
+        if (otpFailure != null) return otpFailure;
         SignInVerifyOtpModel signinverifyOtpModel = SignInVerifyOtpModel.fromJson(response);
         if (signinverifyOtpModel.data.token.isNotEmpty) {
           await SharedPreferenceHelper.saveToken(signinverifyOtpModel.data.token);
@@ -647,7 +676,7 @@ class ServiceConfig {
     } else {
       var response = res.asValue!.value;
       IncomeModel incomeModel = IncomeModel.fromJson(response);
-      return (incomeModel.incomes != null && incomeModel.incomes.isNotEmpty)
+      return (incomeModel.incomes != null)
           ? Result.value(incomeModel)
           : Result.error(incomeModel);
     }
@@ -1237,6 +1266,7 @@ class ServiceConfig {
       SubscriptionModel getSubscription = SubscriptionModel.fromJson(
         response,
       );
+      debugPrint('Subscription response $response');
       return Result.value(getSubscription);
     }
   }
@@ -1282,6 +1312,7 @@ class ServiceConfig {
       } else {
         var response = res.asValue!.value;
         BasicSearchModel basicsearchModel = BasicSearchModel.fromJson(response);
+        debugPrint("basic search $response");
         return Result.value(basicsearchModel);
       }
     } on AppException catch (e) {
@@ -1497,20 +1528,26 @@ class ServiceConfig {
   }
 
   Future<Result> requestSend(String requesttype,int receiverid) async{
-    Result res = await BaseClient.post('requests/send',body: {
-      "receiver_id" : receiverid,
-      "request_type": requesttype
-    });
-    if (res.isError) {
-      ErrorResponseModel errorResponseModel = ErrorResponseModel(
-        errorMessage: 'OOps...!, Something went wrong',
-      );
-      return Result.error(errorResponseModel);
-    } else {
-      var response = res.asValue!.value;
-      SendRequestModel sendrequestModel = SendRequestModel.fromJson(response);
-      return Result.value(sendrequestModel);
+    const fallback = 'OOps...!, Something went wrong';
+    final dynamic res;
+    try {
+      res = await BaseClient.post('requests/send',body: {
+        "receiver_id" : receiverid,
+        "request_type": requesttype
+      });
+    } on AppException catch (e) {
+      // 4xx / 5xx: show the backend's message (e.g. a plan limit).
+      return Result.error(
+          ErrorResponseModel(errorMessage: apiMessageOf(e) ?? fallback));
     }
+    if (res is! Result || res.isError) {
+      return Result.error(ErrorResponseModel(errorMessage: fallback));
+    }
+    var response = res.asValue!.value;
+    final failed = failedResult(response, fallback);
+    if (failed != null) return failed;
+    SendRequestModel sendrequestModel = SendRequestModel.fromJson(response);
+    return Result.value(sendrequestModel);
   }
 
 
@@ -1599,6 +1636,21 @@ class ServiceConfig {
 
 
 
+    Future<Result> currentSubscription() async {
+      Result res = await BaseClient.get("subscription/current");
+      if(res.isError){
+        ErrorResponseModel errorResponseModel = ErrorResponseModel(
+          errorMessage: "OOps...!, Something went wrong"
+        );
+        return Result.error(errorResponseModel);
+      } else {
+        var response = res.asValue!.value;
+        CurrentSubscriptionModel currentSubscriptionModel =
+            CurrentSubscriptionModel.fromJson(response);
+        return Result.value(currentSubscriptionModel);
+      }
+    }
+
 
 
   
@@ -1608,18 +1660,24 @@ class ServiceConfig {
   /// Toggles the shortlist for member [id]: shortlists them if they aren't,
   /// removes them if they are. Returns a [ShortListModel] with the new state.
   Future<Result> shorlist(int id) async {
-    final res = await BaseClient.post('matches/$id/shortlist');
+    const fallback = 'OOps...!, Something went wrong';
+    final dynamic res;
+    try {
+      res = await BaseClient.post('matches/$id/shortlist');
+    } on AppException catch (e) {
+      // 4xx / 5xx: show the backend's message (e.g. a plan limit).
+      return Result.error(
+          ErrorResponseModel(errorMessage: apiMessageOf(e) ?? fallback));
+    }
     // BaseClient returns null when there's no internet connection.
     if (res is! Result || res.isError) {
-      ErrorResponseModel errorResponseModel = ErrorResponseModel(
-        errorMessage: 'OOps...!, Something went wrong',
-      );
-      return Result.error(errorResponseModel);
-    } else {
-      var response = res.asValue!.value;
-      ShortListModel shortListModel = ShortListModel.fromJson(response);
-      return Result.value(shortListModel);
+      return Result.error(ErrorResponseModel(errorMessage: fallback));
     }
+    var response = res.asValue!.value;
+    final failed = failedResult(response, fallback);
+    if (failed != null) return failed;
+    ShortListModel shortListModel = ShortListModel.fromJson(response);
+    return Result.value(shortListModel);
   }
 
 
@@ -1734,6 +1792,35 @@ class ServiceConfig {
       var response = res.asValue!.value;
       OnlineMatchesModel onlineMatchesModel = OnlineMatchesModel.fromJson(response);
       return Result.value(onlineMatchesModel);
+    }
+  }
+
+
+
+  Future<Result> editProfile(EditProfileBody body) async {
+    try {
+      Result res = await BaseClient.post('edit-profile', body: body.toJson());
+      if (res.isError) {
+        ErrorResponseModel errorResponseModel = ErrorResponseModel(
+          errorMessage: 'OOps...!, Something went wrong',
+        );
+        return Result.error(errorResponseModel);
+      } else {
+        var response = res.asValue!.value;
+        EditProfileModel editProfileModel = EditProfileModel.fromJson(response);
+        debugPrint('edit profile response $response');
+        return Result.value(editProfileModel);
+      }
+    } on AppException catch (e) {
+      debugPrint('edit profile error: ${e.message}');
+      return Result.error(
+        ErrorResponseModel(
+          errorMessage: _extractErrorMessage(
+            e.message,
+            fallback: 'Something went wrong. Please try again',
+          ),
+        ),
+      );
     }
   }
 
@@ -1854,19 +1941,25 @@ class ServiceConfig {
 
 
   Future<Result> sendInterest(int receiverid) async {
-    Result res = await BaseClient.post('interests',body: {
-      'receiver_id' : receiverid
-    });
-    if(res.isError){
-      ErrorResponseModel errorResponseModel = ErrorResponseModel(
-        errorMessage: 'OOps...!, Something went wrong',
-      );
-      return Result.error(errorResponseModel);
-    }else{
-      var response = res.asValue!.value;
-      SendInterestModel sendInterestModel = SendInterestModel.fromJson(response);
-      return Result.value(sendInterestModel);
+    const fallback = 'OOps...!, Something went wrong';
+    final dynamic res;
+    try {
+      res = await BaseClient.post('interests',body: {
+        'receiver_id' : receiverid
+      });
+    } on AppException catch (e) {
+      // 4xx / 5xx: show the backend's message (e.g. interest limit reached).
+      return Result.error(
+          ErrorResponseModel(errorMessage: apiMessageOf(e) ?? fallback));
     }
+    if (res is! Result || res.isError) {
+      return Result.error(ErrorResponseModel(errorMessage: fallback));
+    }
+    var response = res.asValue!.value;
+    final failed = failedResult(response, fallback);
+    if (failed != null) return failed;
+    SendInterestModel sendInterestModel = SendInterestModel.fromJson(response);
+    return Result.value(sendInterestModel);
   }
 
   Future<Result> respondInterest(String status, String userid) async {
@@ -2062,6 +2155,47 @@ class ServiceConfig {
         errorMessage: _extractErrorMessage(e.message, fallback: fallback),
       ));
     }
+  }
+
+  Future<Result> myPhotos() async {try{
+      Result res = await BaseClient.get('my-photos');
+      if(res.isError){
+        ErrorResponseModel errorResponseModel = ErrorResponseModel(
+          errorMessage: 'OOps...!, Something went wrong',
+        );
+        return Result.error(errorResponseModel);
+      }else{
+        var response = res.asValue!.value;
+        debugPrint('myPhotos response $response');
+        MyPhotosModel myPhotosModel = MyPhotosModel.fromJson(response);
+        return Result.value(myPhotosModel);
+      }
+    }on AppException catch(e){
+      debugPrint('myPhotos validation error: ${e.message}');
+      return Result.error(
+        ErrorResponseModel(
+          errorMessage: _extractErrorMessage(
+            e.message,
+            fallback: 'Something went wrong. Please try again',
+          ),
+        ),
+      );
+    }    
+  }
+
+
+  Future<Result> saveSearch(SaveSearchBody body) async {
+    Result res = await BaseClient.post('search/save', body: body);if(res.isError){
+      ErrorResponseModel errorResponseModel = ErrorResponseModel(
+        errorMessage: 'OOps...!, Something went wrong',
+      );
+      return Result.error(errorResponseModel);
+    }else{
+      var response = res.asValue!.value;
+      debugPrint('Save Search response $response');
+      SaveSearchModel saveSearchModel = SaveSearchModel.fromJson(response);     
+      return Result.value(saveSearchModel);
+    }  
   }
 
 

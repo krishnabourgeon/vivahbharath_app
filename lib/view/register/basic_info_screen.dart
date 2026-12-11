@@ -1,125 +1,3 @@
-// import 'package:flutter/material.dart';
-// import 'package:vivahbharath_app/view/register/community_location_screen.dart';
-// import 'package:vivahbharath_app/view/register/sign_up_data.dart';
-// import 'package:vivahbharath_app/view/register/sign_up_widget.dart';
-
-// class BasicInfoScreen extends StatefulWidget {
-//   BasicInfoScreen({super.key, SignUpData? data}) : data = data ?? SignUpData();
-
-//   final SignUpData data;
-
-//   @override
-//   State<BasicInfoScreen> createState() => _BasicInfoScreenState();
-// }
-
-// class _BasicInfoScreenState extends State<BasicInfoScreen> {
-//   SignUpData get d => widget.data;
-
-//   late final _dobCtrl = TextEditingController(text: _formatDate(d.dob));
-//   late final _emailCtrl = TextEditingController(text: d.email);
-//   late final _passCtrl = TextEditingController(text: d.password);
-//   late final _confirmCtrl = TextEditingController(text: d.password);
-
-//   @override
-//   void dispose() {
-//     _dobCtrl.dispose();
-//     _emailCtrl.dispose();
-//     _passCtrl.dispose();
-//     _confirmCtrl.dispose();
-//     super.dispose();
-//   }
-
-//   static String _formatDate(DateTime? date) {
-//     if (date == null) return '';
-//     String two(int n) => n.toString().padLeft(2, '0');
-//     return '${two(date.day)}-${two(date.month)}-${date.year}';
-//   }
-
-//   Future<void> _pickDob() async {
-//     final now = DateTime.now();
-//     final latest = DateTime(now.year - 18, now.month, now.day);
-//     final picked = await showDatePicker(
-//       context: context,
-//       initialDate: d.dob ?? latest,
-//       firstDate: DateTime(now.year - 80),
-//       lastDate: latest,
-//     );
-//     if (picked == null) return;
-//     setState(() {
-//       d.dob = picked;
-//       _dobCtrl.text = _formatDate(picked);
-//     });
-//   }
-
-//   void _onContinue() {
-//     FocusScope.of(context).unfocus();
-//     d.email = _emailCtrl.text.trim();
-//     d.password = _passCtrl.text;
-//     // TODO: validate (required fields, email format, passwords match)
-//     Navigator.push(
-//       context,
-//       MaterialPageRoute(builder: (_) => CommunityLocationScreen(data: d)),
-//     );
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return SignUpScaffold(
-//       step: 1,
-//       title: 'Basic information',
-//       subtitle: "Let's start with the essentials for your profile.",
-//       primaryLabel: 'Continue',
-//       onPrimary: _onContinue,
-//       children: [
-//         FormCard(title: 'About you', children: [
-//           LabeledField(
-//             label: 'Gender',
-//             required: true,
-//             child: ChoiceChips(
-//               options: const ['Male', 'Female'],
-//               isSelected: (o) => o == d.gender,
-//               onTap: (o) => setState(() => d.gender = o),
-//             ),
-//           ),
-//           LabeledField(
-//             label: 'Date of birth',
-//             required: true,
-//             child: AppTextInput(
-//               controller: _dobCtrl,
-//               hint: 'DD-MM-YYYY',
-//               readOnly: true,
-//               onTap: _pickDob,
-//             ),
-//           ),
-//           LabeledField(
-//             label: 'Email',
-//             required: true,
-//             helper: "We'll send your account updates here",
-//             child: AppTextInput(
-//               controller: _emailCtrl,
-//               hint: 'you@example.com',
-//               keyboardType: TextInputType.emailAddress,
-//             ),
-//           ),
-//         ]),
-//         FormCard(title: 'Create a password', children: [
-//           LabeledField(
-//             label: 'Password',
-//             required: true,
-//             helper: 'Use 8–20 characters, e.g. Abcdefgh',
-//             child: PasswordInput(controller: _passCtrl),
-//           ),
-//           LabeledField(
-//             label: 'Confirm password',
-//             required: true,
-//             child: PasswordInput(controller: _confirmCtrl),
-//           ),
-//         ]),
-//       ],
-//     );
-//   }
-// }
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:vivahbharath_app/function.dart';
@@ -175,14 +53,17 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
         .toList();
     setState(() {
       _genders = list;
-      // First visit: pre-select the gender the signup step already told us.
-      final fresh = d.dob == null && d.email.isEmpty;
-      final fromSignup = list.nameOf(rp.signupModel?.genderId);
-      d.gender =
-          (fresh ? fromSignup : null) ?? list.match(d.gender) ?? d.gender;
+      // If the signup step already gave us a gender, it's fixed: select it
+      // and don't let the user change it here.
+      _lockedGender = list.nameOf(rp.signupModel?.genderId);
+      d.gender = _lockedGender ?? list.match(d.gender) ?? d.gender;
       _busy = false;
     });
   }
+
+  /// Gender name from the signup step's gender id; when set, the gender
+  /// field is shown read-only.
+  String? _lockedGender;
 
   static String _formatDate(DateTime? date) {
     if (date == null) return '';
@@ -219,7 +100,9 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
     d.password = _passCtrl.text;
 
     final rp = context.read<RegisterProvider>();
-    final genderId = _genders.idOf(d.gender) ?? rp.signupModel?.genderId;
+    final genderId = _lockedGender != null
+        ? rp.signupModel?.genderId
+        : _genders.idOf(d.gender) ?? rp.signupModel?.genderId;
 
     if (genderId == null) return showMsg('Please select your gender');
     if (d.dob == null) return showMsg('Please select your date of birth');
@@ -272,11 +155,17 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
                 label: 'Gender',
                 required: true,
                 child: ChoiceChips(
+                  // All genders are always listed; when the signup step
+                  // already set one, it's shown selected and can't be changed.
                   options: _genders.isEmpty
                       ? const ['Male', 'Female']
                       : _genders.names,
+                  enabled: _lockedGender == null,
                   isSelected: (o) => o == d.gender,
-                  onTap: (o) => setState(() => d.gender = o),
+                  onTap: (o) {
+                    if (_lockedGender != null) return;
+                    setState(() => d.gender = o);
+                  },
                 ),
               ),
               LabeledField(

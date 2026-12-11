@@ -4,6 +4,7 @@ import 'package:vivahbharath_app/model/error_response_model.dart';
 import 'package:vivahbharath_app/model/match_profile.dart';
 import 'package:vivahbharath_app/model/shortlist_model.dart';
 import 'package:vivahbharath_app/model/view_request.dart';
+import 'package:vivahbharath_app/services/api_message.dart';
 import 'package:vivahbharath_app/services/service_config.dart';
 import 'package:vivahbharath_app/view/custom/request_actions.dart'
     show sendRequestApi;
@@ -195,8 +196,10 @@ class MatchesProvider extends ChangeNotifier {
   // ── Actions ───────────────────────────────────────────────────────────────
   /// Toggles the shortlist flag via `matches/{id}/shortlist`.
   /// Updates the UI immediately and reverts if the call fails.
-  /// Returns the new state, or null on failure.
+  /// Returns the new state, or null on failure with the backend's reason in
+  /// [shortlistError].
   Future<bool?> toggleShortlist(MatchProfile p) async {
+    shortlistError = null;
     final id = p.apiId;
     if (id == null) return null;
     // Ignore taps while this member's previous toggle is still in flight;
@@ -214,14 +217,20 @@ class MatchesProvider extends ChangeNotifier {
         _syncShortlistedByYou(p, now);
         return now;
       }
+      if (res.isError) shortlistError = apiMessageOf(res.asError!.error);
     } catch (e) {
       debugPrint('MatchesProvider: shortlist $id failed: $e');
+      shortlistError = apiMessageOf(e);
     } finally {
       _shortlistBusy.remove(p.key);
     }
     _setShortlisted(p, before);
     return null;
   }
+
+  /// Why the last [toggleShortlist] failed, as sent by the backend
+  /// (null when it succeeded or the backend gave no message).
+  String? shortlistError;
 
   final Set<String> _shortlistBusy = {};
 

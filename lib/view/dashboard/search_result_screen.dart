@@ -192,11 +192,13 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   }
 
   Future<void> _toggleShortlist(MatchProfile p) async {
-    final now = await context.read<MatchesProvider>().toggleShortlist(p);
+    final mp = context.read<MatchesProvider>();
+    final now = await mp.toggleShortlist(p);
     if (!mounted) return;
     setState(() {});
     _toast(now == null
-        ? 'Could not update your shortlist. Please try again'
+        ? mp.shortlistError ??
+            'Could not update your shortlist. Please try again'
         : now
             ? 'Added to your shortlist'
             : 'Removed from your shortlist');
@@ -320,9 +322,17 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   Future<void> _saveSearch() async {
     final name = await askSearchName(context);
     if (name == null || name.isEmpty || !mounted) return;
-    addSavedSearch(name, _c);
-    setState(() => _savedName = name);
-    _toast('Saved as "$name"');
+    try {
+      final saved = await addSavedSearch(name, _c);
+      if (!mounted) return;
+      setState(() => _savedName = name);
+      _toast('Saved "$name" as a ${saved.type.label} search');
+    } on SearchException catch (e) {
+      if (mounted) _toast(e.message);
+    } catch (e) {
+      debugPrint('save search: $e');
+      if (mounted) _toast('Could not save this search. Please try again');
+    }
   }
 
   void _removeTag(CriteriaTag t) {

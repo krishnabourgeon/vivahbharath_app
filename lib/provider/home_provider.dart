@@ -8,10 +8,13 @@ import 'package:vivahbharath_app/model/keyword_search_model.dart';
 import 'package:vivahbharath_app/model/match_profile.dart';
 import 'package:vivahbharath_app/model/new_matches_model.dart';
 import 'package:vivahbharath_app/model/profile_id_search_model.dart';
+import 'package:vivahbharath_app/model/save_search_body.dart';
+import 'package:vivahbharath_app/model/save_search_model.dart';
 import 'package:vivahbharath_app/model/shortlist_model.dart';
 import 'package:vivahbharath_app/model/shortlisted_by_you_model.dart';
 import 'package:vivahbharath_app/model/viewed_by_me_model.dart';
 import 'package:vivahbharath_app/model/viewed_me_model.dart';
+import 'package:vivahbharath_app/services/api_message.dart';
 import 'package:vivahbharath_app/services/provider_helper_class.dart';
 
 class HomeProvider extends ProviderHelperClass with ChangeNotifier {
@@ -26,6 +29,7 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
   ShortListModel? shortListModel;
   ProfileIdSearchModel? profileIdSearchModel;
   KeywordSearchModel? keywordSearchModel;
+  SaveSearchModel? saveSearchModel;
   
 
 
@@ -80,8 +84,10 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
   final Set<String> _homeShortlistBusy = {};
 
   /// Toggles shortlist for a member card on the home screen.
-  /// Returns the new state, or null if the request failed (state reverted).
+  /// Returns the new state, or null if the request failed (state reverted),
+  /// with the backend's reason in [homeShortlistError].
   Future<bool?> toggleHomeShortlist(MatchProfile p) async {
+    homeShortlistError = null;
     final id = p.apiId;
     if (id == null) return null;
     if (!_homeShortlistBusy.add(p.key)) return p.shortlisted;
@@ -95,19 +101,25 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
         _setHomeShortlisted(p, now);
         final counts = dashboardModel?.activityCounts;
         if (counts != null && now != before) {
-          counts.shortlistedByMe = (counts.shortlistedByMe + (now ? 1 : -1)).clamp(0, 1 << 30);
+          counts.shortlistedByMe = ((counts.shortlistedByMe ?? 0) + (now ? 1 : -1)).clamp(0, 1 << 30);
           notifyListeners();
         }
         return now;
       }
+      if (res.isError) homeShortlistError = apiMessageOf(res.asError!.error);
     } catch (e) {
       debugPrint('exception in home shortlist: $e');
+      homeShortlistError = apiMessageOf(e);
     } finally {
       _homeShortlistBusy.remove(p.key);
     }
     _setHomeShortlisted(p, before);
     return null;
   }
+
+  /// Why the last [toggleHomeShortlist] failed, as sent by the backend
+  /// (null when it succeeded or the backend gave no message).
+  String? homeShortlistError;
 
   /// The same member can appear in several home sections; keep them in sync.
   void _setHomeShortlisted(MatchProfile p, bool value) {
@@ -132,7 +144,7 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
   Iterable<MatchProfile> _allHomeProfiles() sync* {
     final d = dashboardModel;
     if (d == null) return;
-    yield* d.recommendations.profiles;
+    yield* d.recommendations?.profiles ?? const <MatchProfile>[];
     yield* d.premiumMatches;
     yield* d.fromYourSearch;
     yield* d.dailyMatches;
@@ -381,7 +393,6 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
         if(res.isValue){
           keywordSearchModel = res.asValue!.value;
           updateLoadState(LoaderState.loaded);
-
           notifyListeners();
         } else {
           updateLoadState(LoaderState.loaded);
@@ -389,9 +400,33 @@ class HomeProvider extends ProviderHelperClass with ChangeNotifier {
       } catch (e) {
         debugPrint('exception in family matches: $e');
         updateLoadState(LoaderState.loaded);
-
       }
     }
   }
 
+
+
+  Future<void> saveSearch(SaveSearchBody body) async {
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if(network){
+      try{
+        var res = await serviceConfig.saveSearch(body);
+        if(res.isValue){
+          saveSearchModel = res.asValue!.value;
+          
+          updateLoadState(LoaderState.loaded);
+
+          notifyListeners();
+        } else {
+          updateLoadState(LoaderState.loaded);
+        }
+      } catch (e) {
+        debugPrint('exception in save search: $e');
+        updateLoadState(LoaderState.loaded);
+
+      }
+    }      
+  }
 }
+  

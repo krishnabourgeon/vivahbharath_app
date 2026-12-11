@@ -56,6 +56,30 @@ class SearchApi {
     return _parsePage(res);
   }
 
+  static const savePath = 'search/save';
+
+  /// Saves [c] as [name] with `search/save`. `type` is `advanced` for
+  /// Advanced searches and `basic` otherwise; the filters are the same ones
+  /// that search type sends. Returns the saved search's id, if any.
+  Future<int?> save(SearchCriteria c, String name) async {
+    final advanced = c.type == SearchType.advanced;
+    final body = <String, dynamic>{
+      'type': advanced ? 'advanced' : 'basic',
+      'name': name,
+      ...(advanced ? advancedBody(c) : basicBody(c)),
+    }
+      ..remove('page')
+      ..remove('per_page');
+    debugPrint('SearchApi: $savePath $body');
+    final res = await _call(
+      () => BaseClient.post(savePath, body: body),
+      fallback: 'Could not save this search. Please try again',
+    );
+    final data = res is Map ? res['data'] : null;
+    final id = data is Map ? data['id'] : null;
+    return id is int ? id : int.tryParse('${id ?? ''}');
+  }
+
   /// Runs a [BaseClient] request and returns the decoded JSON body, or throws
   /// a [SearchException] with the API's message.
   static Future<dynamic> _call(

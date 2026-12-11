@@ -199,7 +199,7 @@ class _DrawerHeaderState extends State<_DrawerHeader> {
     final inbox = context.watch<InboxProvider>();
     final me = inbox.getMyProfileModel?.data;
     final profileId = context.select<HomeProvider, String?>(
-      (h) => h.dashboardModel?.profile.profileId,
+      (h) => h.dashboardModel?.profile?.profileId,
     );
     final loadingFirstTime = me == null && inbox.myProfileLoading;
     final fraction = me?.completionFraction ?? 0;

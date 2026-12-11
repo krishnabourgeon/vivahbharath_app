@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:vivahbharath_app/services/shared_preference_helper.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/responsive.dart';
 import 'package:vivahbharath_app/view/onboarding_screen.dart';
@@ -36,7 +37,10 @@ class _ProfileUnderReviewScreenState extends State<ProfileUnderReviewScreen> {
     super.dispose();
   }
 
-  void _goToWelcome() {
+  /// Ends the session and goes to Welcome: the member has to log in again,
+  /// and that login tells us whether the profile has been approved yet.
+  Future<void> _goToWelcome() async {
+    await SharedPreferenceHelper.logout();
     if (!mounted) return;
     Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const WelcomeScreen()),

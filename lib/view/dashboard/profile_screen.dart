@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:vivahbharath_app/model/current_subscription_model.dart'
+    as sub;
 import 'package:vivahbharath_app/model/my_profile_view.dart';
+import 'package:vivahbharath_app/provider/drawer_provider.dart';
 import 'package:vivahbharath_app/provider/home_provider.dart';
 import 'package:vivahbharath_app/provider/inbox_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
+import 'package:vivahbharath_app/view/custom/membership_dialog.dart';
 import 'package:vivahbharath_app/view/dashboard/edit_profile_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/manage_account_screen.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
@@ -38,43 +42,33 @@ class Membership {
     required this.items,
   });
   final String name;
+
+  /// Formatted expiry ("12 Feb 2027"); empty when the plan has no end date.
   final String validTill;
   final List<MembershipUsage> items;
-}
 
-/// Sample plan from the web popup — replace with your API data.
-const kSampleMembership = Membership(
-  name: 'Launching offer package',
-  validTill: '12 Feb 2027',
-  items: [
-    MembershipUsage('Interests', Icons.favorite_border_rounded, 'heart', 3, 3),
-    MembershipUsage('Name requests', Icons.badge_outlined, 'name', 1, 2),
-    MembershipUsage(
-      'Photo requests',
-      Icons.photo_camera_outlined,
-      'photo',
-      2,
-      2,
-    ),
-    MembershipUsage(
-      'Horoscope requests',
-      Icons.auto_awesome_outlined,
-      'horoscope',
-      0,
-      2,
-    ),
-    MembershipUsage('Number requests', Icons.dialpad_rounded, 'number', 0, 2),
-    MembershipUsage('Contacts', Icons.call_outlined, 'call', 0, 3),
-    MembershipUsage('Shortlists', Icons.star_border_rounded, 'star', 2, 3),
-    MembershipUsage(
-      'Messages',
-      Icons.chat_bubble_outline_rounded,
-      'chat',
-      0,
-      3,
-    ),
-  ],
-);
+  /// Builds the membership from the `subscription/current` plan.
+  /// Returns null when the API sent no plan.
+  static Membership? fromPlan(sub.Plan? plan) {
+    if (plan == null) return null;
+    final end = membershipEndDate(plan);
+    final name = plan.name?.trim() ?? '';
+    return Membership(
+      name: name.isNotEmpty ? name : 'Your plan',
+      validTill: end == null ? '' : formatMembershipDate(end),
+      items: [
+        for (final e in membershipUsageEntries(plan.usage))
+          MembershipUsage(
+            membershipLabelFor(e.key, e.value),
+            membershipIconFor(e.key),
+            e.key,
+            e.value.used ?? 0,
+            e.value.limit ?? 0,
+          ),
+      ],
+    );
+  }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Profile tab
@@ -83,7 +77,7 @@ class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
     this.profile,
-    this.membership = kSampleMembership,
+    this.membership,
     this.profileId,
     this.completion,
     this.onLogout,
@@ -93,7 +87,9 @@ class ProfileScreen extends StatefulWidget {
 
   /// Overrides the `my-profile` API data when given.
   final Map<String, Object?>? profile;
-  final Membership membership;
+
+  /// Overrides the `subscription/current` API data when given.
+  final Membership? membership;
 
   /// Overrides the profile ID from the home API when given.
   final String? profileId;
@@ -110,14 +106,28 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   InboxProvider get _inbox => context.read<InboxProvider>();
+  DrawerProvider get _drawer => context.read<DrawerProvider>();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _inbox.getMyProfile();
+      if (!mounted) return;
+      _inbox.getMyProfile();
+      if (widget.membership == null) _drawer.currentSubscription();
     });
   }
+
+  /// Pull-to-refresh: reloads the profile and the membership together.
+  Future<void> _refresh() => Future.wait([
+        _inbox.getMyProfile(),
+        if (widget.membership == null) _drawer.currentSubscription(),
+      ]);
+
+  /// Current membership: the override, else the `subscription/current` plan.
+  Membership? get _membership =>
+      widget.membership ??
+      Membership.fromPlan(_drawer.currentSubscriptionModel?.data?.plan);
 
   /// Current profile as the map used by the header card and edit screen.
   Map<String, Object?> get _profile =>
@@ -136,11 +146,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _openEdit() => _pushAndRefresh(EditProfileScreen(initial: _profile));
 
-  Future<void> _openMembership() => showMembershipSheet(
-    context,
-    widget.membership,
-    onUpgrade: widget.onUpgrade,
-  );
+  /// Opens the usage sheet. If the plan hasn't loaded yet, loads it first.
+  Future<void> _openMembership() async {
+    var m = _membership;
+    if (m == null && _drawer.currentSubscriptionLoading) return;
+    if (m == null) {
+      await _drawer.currentSubscription();
+      if (!mounted) return;
+      m = _membership;
+    }
+    if (m == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_drawer.currentSubscriptionError ??
+            'No active membership found'),
+      ));
+      return;
+    }
+    await showMembershipSheet(context, m, onUpgrade: widget.onUpgrade);
+  }
 
   Future<void> _logout() async {
     final ok = await showDialog<bool>(
@@ -185,12 +208,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final inbox = context.watch<InboxProvider>();
     final me = inbox.getMyProfileModel?.data;
     final apiProfileId = context.select<HomeProvider, String?>(
-      (h) => h.dashboardModel?.profile.profileId,
+      (h) => h.dashboardModel?.profile?.profileId,
     );
     final profileId = widget.profileId ?? apiProfileId ?? '';
     final completion = widget.completion ?? me?.completionFraction ?? 0;
     final pct = (completion * 100).round();
     final hasProfile = widget.profile != null || me != null;
+    final drawer = context.watch<DrawerProvider>();
+    final membership = _membership;
+    final membershipStatus = drawer.currentSubscriptionLoading
+        ? 'Loading your plan…'
+        : drawer.currentSubscriptionError ?? 'No active plan';
 
     return Scaffold(
       backgroundColor: AppColors.bgBottom,
@@ -209,7 +237,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           bottom: false,
           child: RefreshIndicator(
             color: AppColors.tealMid,
-            onRefresh: () => _inbox.getMyProfile(),
+            onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
@@ -244,7 +272,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 // Membership
                 _MembershipCard(
-                  membership: widget.membership,
+                  membership: membership,
+                  status: membershipStatus,
+                  onRetry: drawer.currentSubscriptionError != null &&
+                          !drawer.currentSubscriptionLoading
+                      ? () => _drawer.currentSubscription()
+                      : null,
                   onView: _openMembership,
                   onUpgrade:
                       widget.onUpgrade ??
@@ -327,10 +360,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _MenuItem(
                       Icons.workspace_premium_outlined,
                       'crown',
-                      widget.membership.name.replaceAll(' package', ''),
+                      membership?.name.replaceAll(' package', '') ??
+                          'Membership',
                       AppColors.brown,
                       _openMembership,
-                      subtitle: 'Valid till ${widget.membership.validTill}',
+                      subtitle: membership == null
+                          ? membershipStatus
+                          : membership.validTill.isEmpty
+                              ? null
+                              : 'Valid till ${membership.validTill}',
                     ),
                     _MenuItem(
                       Icons.privacy_tip_outlined,
@@ -474,11 +512,18 @@ class _Completion extends StatelessWidget {
 class _MembershipCard extends StatelessWidget {
   const _MembershipCard({
     required this.membership,
+    required this.status,
     required this.onView,
     required this.onUpgrade,
+    this.onRetry,
   });
 
-  final Membership membership;
+  /// Null until `subscription/current` loads (or when there is no plan).
+  final Membership? membership;
+
+  /// Shown in place of the plan details while [membership] is null.
+  final String status;
+  final VoidCallback? onRetry;
   final VoidCallback onView;
   final VoidCallback onUpgrade;
 
@@ -530,23 +575,34 @@ class _MembershipCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      membership.name,
+                      membership?.name ?? 'Membership',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.navy,
                       ),
                     ),
-                    Text(
-                      'Valid till ${membership.validTill}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
+                    if (membership == null || membership!.validTill.isNotEmpty)
+                      Text(
+                        membership == null
+                            ? status
+                            : 'Valid till ${membership!.validTill}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
+              if (onRetry != null)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.goldDark,
+                  ),
+                  onPressed: onRetry,
+                  child: const Text('Retry'),
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -775,6 +831,7 @@ Future<void> showMembershipSheet(
                         ),
                       ),
                       const SizedBox(height: 8),
+                      if (m.validTill.isNotEmpty)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,

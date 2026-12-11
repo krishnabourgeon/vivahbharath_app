@@ -25,7 +25,16 @@ class _PhotosAboutScreenState extends State<PhotosAboutScreen> {
   SignUpData get d => widget.data;
   late final RegisterProvider _rp = context.read<RegisterProvider>();
 
-  late final _aboutCtrl = TextEditingController(text: d.aboutMe);
+  /// Starter text put in the About me box (not just a hint) so the user can
+  /// keep it, edit it, or carry on writing after it.
+  static const _defaultAbout =
+      'I am a simple and family-oriented individual with a positive outlook '
+      'on life. Enjoy music, travel, and spending time with close ones. '
+      'Looking for a genuine and understanding life partner. ';
+
+  late final _aboutCtrl = TextEditingController(
+    text: d.aboutMe.trim().isEmpty ? _defaultAbout : d.aboutMe,
+  );
   final _picker = ImagePicker();
 
   bool _busy = false;
@@ -244,7 +253,7 @@ class _PhotosAboutScreenState extends State<PhotosAboutScreen> {
             LabeledField(
               child: AppTextInput(
                 controller: _aboutCtrl,
-                hint: 'I am a simple and family-oriented individual with a positive outlook on life. Enjoy music, travel, and spending time with close ones. Looking for a genuine and understanding life partner.',
+                hint: 'Write a few lines about yourself',
                 maxLines: 4,
                 maxLength: 255,
               ),

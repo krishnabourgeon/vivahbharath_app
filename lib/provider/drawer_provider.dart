@@ -3,11 +3,15 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:vivahbharath_app/function.dart';
 import 'package:vivahbharath_app/model/add_trust_badge_model.dart';
+import 'package:vivahbharath_app/model/current_subscription_model.dart';
 import 'package:vivahbharath_app/model/delete_trust_badge_model.dart';
+import 'package:vivahbharath_app/model/edit_profile_body.dart';
+import 'package:vivahbharath_app/model/edit_profile_model.dart';
 import 'package:vivahbharath_app/model/email_send_code_model.dart';
 import 'package:vivahbharath_app/model/email_verify_code_model.dart';
 import 'package:vivahbharath_app/model/error_response_model.dart';
 import 'package:vivahbharath_app/model/get_privacy_settings_model.dart';
+import 'package:vivahbharath_app/model/my_photos_model.dart';
 import 'package:vivahbharath_app/model/privacy_settings_body.dart';
 import 'package:vivahbharath_app/model/privacy_settings_model.dart';
 import 'package:vivahbharath_app/model/verification_status_model.dart';
@@ -24,6 +28,9 @@ class DrawerProvider extends ProviderHelperClass with ChangeNotifier {
   EmailSendCodeModel? emailSendCodeModel;
   GetPrivacySettingsModel? getPrivacySettingsModel;
   PrivacySettingsModel? privacySettingsModel;
+  EditProfileModel? editProfileModel;
+  CurrentSubscriptionModel? currentSubscriptionModel;
+  MyPhotosModel? myPhotosModel;
   String? verificationStatusError;
   String? emailSendCodeError;
   String? emailVerifyCodeError;
@@ -31,6 +38,9 @@ class DrawerProvider extends ProviderHelperClass with ChangeNotifier {
   String? deleteTrustBadgeError;
   String? getPrivacySettinsError;
   String? privacySettingsError;
+  String? editProfileError;
+  String? currentSubscriptionError;
+  String? myPhotosError;
 
 
   Future<bool> addTrustBadge({
@@ -270,6 +280,105 @@ class DrawerProvider extends ProviderHelperClass with ChangeNotifier {
       return false;
     }
   } 
+
+
+  Future<bool> myPhotos() async {
+    myPhotosError = null;
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if(!network){
+      myPhotosError = 'No internet connection';
+      updateLoadState(LoaderState.loaded);
+      return false;
+    }
+    try{
+      var res = await serviceConfig.myPhotos();
+      final result = res.asValue?.value ?? res.asError?.error;
+      if(result is MyPhotosModel) {
+        myPhotosModel = result;
+        myPhotosError = null;
+      } else if(result is ErrorResponseModel){
+        myPhotosError = result.errorMessage ?? 'Something went wrong';
+      }
+      updateLoadState(LoaderState.loaded);
+      notifyListeners();
+      return res.isValue;
+    } catch (e) {
+      debugPrint('exception in myPhotos: $e');
+      myPhotosError = 'Something went wrong. Please try again';
+      updateLoadState(LoaderState.loaded);
+      return false;
+    }
+  } 
+
+
+    Future<bool> editProfile(EditProfileBody body) async {
+    updateLoadState(LoaderState.loading);
+    final network = await CommonFunctions.checkInternetConnection();
+    if (!network) {
+      editProfileError = 'No internet connection';
+      updateLoadState(LoaderState.loaded);
+      return false;
+    }
+    try {
+      var res = await serviceConfig.editProfile(body);
+      final result = res.asValue?.value ?? res.asError?.error;
+      if (result is EditProfileModel) {
+        editProfileModel = result;
+        editProfileError = null;
+      } else if (result is ErrorResponseModel) {
+        editProfileError = result.errorMessage ?? 'Something went wrong';
+      }
+      updateLoadState(LoaderState.loaded);
+      notifyListeners();
+      return res.isValue;
+    } catch (e) {
+      debugPrint('exception in edit profile: $e');
+      editProfileError = 'Something went wrong. Please try again';
+      updateLoadState(LoaderState.loaded);
+      return false;
+    }
+  }
+
+
+
+  /// True while `subscription/current` is in flight. Kept separate from the
+  /// shared [loaderState] so other drawer calls don't affect the membership UI.
+  bool currentSubscriptionLoading = false;
+
+  Future<bool> currentSubscription() async {
+    if (currentSubscriptionLoading) return false;
+    currentSubscriptionLoading = true;
+    currentSubscriptionError = null;
+    updateLoadState(LoaderState.loading);
+    try {
+      final network = await CommonFunctions.checkInternetConnection();
+      if (!network) {
+        currentSubscriptionError = 'No internet connection';
+        updateLoadState(LoaderState.networkErr);
+        return false;
+      }
+      final res = await serviceConfig.currentSubscription();
+      final result = res.asValue?.value ?? res.asError?.error;
+      if (result is CurrentSubscriptionModel) {
+        currentSubscriptionModel = result;
+      } else if (result is ErrorResponseModel) {
+        currentSubscriptionError = result.errorMessage ??
+            'Could not load subscription details. Please try again';
+      }
+      updateLoadState(res.isValue ? LoaderState.loaded : LoaderState.error);
+      return res.isValue;
+    } catch (e) {
+      debugPrint('exception in subscription details: $e');
+      currentSubscriptionError =
+          'Could not load your subscription details. Please try again';
+      updateLoadState(LoaderState.error);
+      return false;
+    } finally {
+      currentSubscriptionLoading = false;
+      notifyListeners();
+    }
+  }
 
 
   @override

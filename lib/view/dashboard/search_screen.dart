@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vivahbharath_app/provider/register_provider.dart';
+import 'package:vivahbharath_app/provider/search_provider.dart';
 import 'package:vivahbharath_app/services/search_options.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/dashboard/matche_screen.dart';
@@ -166,6 +170,32 @@ class SearchCriteria {
   SearchCriteria copy() => SearchCriteria(
       values: values, multi: multi, toggles: toggles, type: type);
 
+  Map<String, dynamic> toJson() => {
+        'type': type.name,
+        'values': values,
+        'multi': {for (final e in multi.entries) e.key: e.value.toList()},
+        'toggles': toggles.toList(),
+      };
+
+  factory SearchCriteria.fromJson(Map<String, dynamic> json) {
+    final multi = json['multi'];
+    return SearchCriteria(
+      type: SearchType.values.firstWhere((t) => t.name == json['type'],
+          orElse: () => SearchType.basic),
+      values: {
+        for (final e in ((json['values'] as Map?) ?? const {}).entries)
+          '${e.key}': '${e.value}',
+      },
+      multi: {
+        if (multi is Map)
+          for (final e in multi.entries)
+            if (e.value is List)
+              '${e.key}': {for (final v in e.value as List) '$v'},
+      },
+      toggles: {for (final t in (json['toggles'] as List?) ?? const []) '$t'},
+    );
+  }
+
   bool get isEmpty => values.isEmpty && multi.isEmpty && toggles.isEmpty;
 
   void setMulti(String key, Set<String> v) {
@@ -233,33 +263,85 @@ class SearchCriteria {
 }
 
 class SavedSearch {
-  SavedSearch(this.name, this.criteria);
+  SavedSearch(this.name, this.criteria, {this.id, DateTime? createdAt})
+      : createdAt = createdAt ?? DateTime.now();
+
+  /// Id returned by `search/save` (null if the API didn't send one).
+  final int? id;
   final String name;
   final SearchCriteria criteria;
+  final DateTime createdAt;
+
+  /// Basic or Advanced (keyword searches are saved as Basic).
+  SearchType get type => criteria.type == SearchType.advanced
+      ? SearchType.advanced
+      : SearchType.basic;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'criteria': criteria.toJson(),
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  factory SavedSearch.fromJson(Map<String, dynamic> json) => SavedSearch(
+        '${json['name'] ?? 'Saved search'}',
+        SearchCriteria.fromJson(
+            Map<String, dynamic>.from(json['criteria'] as Map? ?? const {})),
+        id: json['id'] is int ? json['id'] as int : null,
+        createdAt: DateTime.tryParse('${json['created_at']}'),
+      );
 }
 
-/// In-memory saved searches shared by the form and the results screen.
-/// TODO: load from / save to your API.
-final savedSearchStore = ValueNotifier<List<SavedSearch>>([
-  SavedSearch(
-    'Filter 1',
-    SearchCriteria(
-      values: {'ageFrom': '24', 'ageTo': '30'},
-      multi: {
-        'motherTongue': {'Malayalam'},
-        'religion': {'Hindu'},
-        'city': {'Kozhikode', 'Kochi'},
-      },
-      toggles: {'withPhoto'},
-    ),
-  ),
-]);
+/// Saved searches shared by the form and the results screen. Each one is
+/// sent to `search/save` (with its type) and kept on the device so the list
+/// survives restarts. Call [loadSavedSearches] before showing it.
+final savedSearchStore = ValueNotifier<List<SavedSearch>>([]);
 
-void addSavedSearch(String name, SearchCriteria c) {
-  savedSearchStore.value = [
-    ...savedSearchStore.value,
-    SavedSearch(name, c.copy()),
-  ];
+const _savedSearchPrefsKey = 'saved_searches';
+bool _savedSearchesLoaded = false;
+
+/// Reads the saved list from the device once per app run.
+Future<void> loadSavedSearches() async {
+  if (_savedSearchesLoaded) return;
+  _savedSearchesLoaded = true;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_savedSearchPrefsKey);
+    if (raw == null) return;
+    final list = jsonDecode(raw);
+    if (list is! List) return;
+    savedSearchStore.value = [
+      for (final e in list)
+        if (e is Map) SavedSearch.fromJson(Map<String, dynamic>.from(e)),
+    ];
+  } catch (e) {
+    debugPrint('loadSavedSearches: $e');
+  }
+}
+
+Future<void> _persistSavedSearches() async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(_savedSearchPrefsKey,
+      jsonEncode([for (final s in savedSearchStore.value) s.toJson()]));
+}
+
+/// Saves [c] as [name] on the server (type `basic` or `advanced`) and adds it
+/// to [savedSearchStore]. Throws [SearchException] if the API refuses it.
+Future<SavedSearch> addSavedSearch(String name, SearchCriteria c) async {
+  final criteria = c.copy();
+  final id = await SearchApi().save(criteria, name);
+  final saved = SavedSearch(name, criteria, id: id);
+  savedSearchStore.value = [...savedSearchStore.value, saved];
+  await _persistSavedSearches();
+  return saved;
+}
+
+/// Removes [s] from the list on this device.
+Future<void> removeSavedSearch(SavedSearch s) async {
+  savedSearchStore.value =
+      savedSearchStore.value.where((x) => x != s).toList();
+  await _persistSavedSearches();
 }
 
 /// Asks for a name and returns it (null if cancelled).
@@ -346,6 +428,11 @@ class _SearchScreenState extends State<SearchScreen> {
 
   bool get _isForm => _type == SearchType.basic || _type == SearchType.advanced;
 
+  bool _saving = false;
+
+  /// Filter on the Saved tab: null = all, else Basic or Advanced.
+  SearchType? _savedFilter;
+
   final _opts = SearchOptions.instance;
   late final RegisterProvider _rp = context.read<RegisterProvider>();
 
@@ -359,6 +446,7 @@ class _SearchScreenState extends State<SearchScreen> {
       SearchScreen.requestedType.value = null;
     }
     SearchScreen.requestedType.addListener(_onRequestedType);
+    loadSavedSearches();
     // After the first frame: the provider notifies listeners as soon as a
     // fetch starts, which must not happen while the tree is building.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -462,14 +550,39 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     if (_c.isEmpty) {
       _snack('Pick at least one filter to save this search');
       return;
     }
+    final type = _type; // Basic or Advanced: the tab the user is on
     final name = await askSearchName(context);
     if (name == null || name.isEmpty || !mounted) return;
-    addSavedSearch(name, _c..type = _type);
-    _snack('Saved as "$name"');
+    setState(() => _saving = true);
+    try {
+      await addSavedSearch(name, _c..type = type);
+      if (mounted) _snack('Saved "$name" as a ${type.label} search');
+    } on SearchException catch (e) {
+      if (mounted) _snack(e.message);
+    } catch (e) {
+      debugPrint('save search: $e');
+      if (mounted) _snack('Could not save this search. Please try again');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Puts a saved search back into the Basic / Advanced form to change it.
+  void _editSaved(SavedSearch s) {
+    setState(() {
+      _c = s.criteria.copy()..type = s.type;
+      _type = s.type;
+      _kwCtrl.text = _c.values['keyword'] ?? '';
+    });
+    for (final parent in SearchOptions.parents.values.toSet()) {
+      if (SearchOptions.parents.containsKey(parent)) continue;
+      if (_c.multi[parent]?.isNotEmpty ?? false) _reloadChildren(parent);
+    }
   }
 
   Future<void> _showResults(SearchCriteria c, {String? savedName}) async {
@@ -547,6 +660,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 _FormActions(
                   onReset: _reset,
                   onSave: _save,
+                  saving: _saving,
                   onSearch: () => _showResults((_c..type = _type).copy()),
                 ),
             ],
@@ -831,23 +945,47 @@ class _SearchScreenState extends State<SearchScreen> {
             'No saved searches yet. Set filters on Basic or Advanced and tap Save.',
           );
         }
+        int count(SearchType t) => list.where((s) => s.type == t).length;
+        final shown = _savedFilter == null
+            ? list
+            : list.where((s) => s.type == _savedFilter).toList();
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilterPill(
+                  label: 'All (${list.length})',
+                  selected: _savedFilter == null,
+                  onTap: () => setState(() => _savedFilter = null),
+                ),
+                for (final t in const [SearchType.basic, SearchType.advanced])
+                  FilterPill(
+                    label: '${t.label} (${count(t)})',
+                    selected: _savedFilter == t,
+                    onTap: () => setState(() => _savedFilter = t),
+                  ),
+              ],
+            ),
             const Padding(
-              padding: EdgeInsets.only(bottom: 12),
+              padding: EdgeInsets.only(top: 12, bottom: 12),
               child: Text(
                 'Tap a saved search to see its latest matches.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted),
               ),
             ),
-            for (final s in list) ...[
+            if (shown.isEmpty)
+              _EmptyNote(
+                  'No ${_savedFilter?.label ?? ''} searches saved yet.'),
+            for (final s in shown) ...[
               _SavedSearchTile(
                 search: s,
-                onTap: () =>
-                    _showResults(s.criteria.copy(), savedName: s.name),
-                onDelete: () => savedSearchStore.value =
-                    list.where((x) => x != s).toList(),
+                onTap: () => _showResults(s.criteria.copy()..type = s.type,
+                    savedName: s.name),
+                onEdit: () => _editSaved(s),
+                onDelete: () => _confirmDelete(s),
               ),
               const SizedBox(height: 10),
             ],
@@ -855,6 +993,35 @@ class _SearchScreenState extends State<SearchScreen> {
         );
       },
     );
+  }
+
+  Future<void> _confirmDelete(SavedSearch s) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Delete saved search?',
+            style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navy)),
+        content: Text('"${s.name}" will be removed from your saved searches.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel',
+                style: TextStyle(color: AppColors.textMuted)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.tealMid),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await removeSavedSearch(s);
   }
 
   // ── Profile ID ─────────────────────────────────────────────────────────────
@@ -1347,11 +1514,13 @@ class _FormActions extends StatelessWidget {
     required this.onReset,
     required this.onSave,
     required this.onSearch,
+    this.saving = false,
   });
 
   final VoidCallback onReset;
   final VoidCallback onSave;
   final VoidCallback onSearch;
+  final bool saving;
 
   @override
   Widget build(BuildContext context) {
@@ -1379,15 +1548,22 @@ class _FormActions extends StatelessWidget {
           Expanded(
             flex: 4,
             child: PillButton(
-              label: 'Save',
-              icon: matchIcon(Icons.bookmark_border_rounded, 'bookmark',
-                  size: 17, color: AppColors.goldDark),
+              label: saving ? 'Saving…' : 'Save',
+              icon: saving
+                  ? const SizedBox(
+                      width: 15,
+                      height: 15,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: AppColors.goldDark),
+                    )
+                  : matchIcon(Icons.bookmark_border_rounded, 'bookmark',
+                      size: 17, color: AppColors.goldDark),
               foreground: AppColors.goldDark,
               gradient: const LinearGradient(
                 colors: [AppColors.loginA, AppColors.loginB],
               ),
               borderColor: AppColors.goldBorder,
-              onTap: onSave,
+              onTap: saving ? null : onSave,
             ),
           ),
           const SizedBox(width: 8),
@@ -1412,11 +1588,13 @@ class _SavedSearchTile extends StatelessWidget {
   const _SavedSearchTile({
     required this.search,
     required this.onTap,
+    required this.onEdit,
     required this.onDelete,
   });
 
   final SavedSearch search;
   final VoidCallback onTap;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -1450,13 +1628,23 @@ class _SavedSearchTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      search.name,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.navy,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            search.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        _TypeBadge(search.type),
+                      ],
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -1470,7 +1658,15 @@ class _SavedSearchTile extends StatelessWidget {
                 ),
               ),
               IconButton(
+                tooltip: 'Edit filters',
+                onPressed: onEdit,
+                visualDensity: VisualDensity.compact,
+                icon: matchIcon(Icons.tune_rounded, 'filter',
+                    size: 20, color: AppColors.textMuted),
+              ),
+              IconButton(
                 tooltip: 'Delete saved search',
+                visualDensity: VisualDensity.compact,
                 onPressed: onDelete,
                 icon: matchIcon(Icons.delete_outline_rounded, 'delete',
                     size: 20, color: AppColors.textMuted),
@@ -1480,6 +1676,31 @@ class _SavedSearchTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Small "Basic" / "Advanced" label on a saved search.
+class _TypeBadge extends StatelessWidget {
+  const _TypeBadge(this.type);
+  final SearchType type;
+
+  @override
+  Widget build(BuildContext context) {
+    final advanced = type == SearchType.advanced;
+    final fg = advanced ? AppColors.brown : AppColors.tealMid;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: advanced ? AppColors.cream : AppColors.blueTint,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: fg.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        type.label,
+        style: TextStyle(
+            fontSize: 10.5, fontWeight: FontWeight.w700, color: fg),
       ),
     );
   }

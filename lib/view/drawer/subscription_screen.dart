@@ -36,42 +36,43 @@ class SubscriptionPackage {
     this.strikePrice,
     this.free = false,
     this.hasPromocode = false,
+    this.isSelected = false,
     this.tint = AppColors.cream,
   });
 
   /// Builds a card from the `subscriptions` API row.
   factory SubscriptionPackage.fromApi(Subscription s, {required Color tint}) {
-    final rate = double.tryParse(s.rate) ?? 0;
+    final rate = double.tryParse(s.rate ?? '') ?? 0;
     final strike = double.tryParse(s.strikeRate ?? '');
-    final reqs = {
-      s.nameRequestLimit,
-      s.photoRequestLimit,
-      s.horoscopeRequestLimit,
-      s.numberRequestLimit,
-    };
+    final nameReq = s.nameRequestLimit ?? 0;
+    final photoReq = s.photoRequestLimit ?? 0;
+    final horoscopeReq = s.horoscopeRequestLimit ?? 0;
+    final numberReq = s.numberRequestLimit ?? 0;
+    final reqs = {nameReq, photoReq, horoscopeReq, numberReq};
     return SubscriptionPackage(
       id: '${s.id}',
       apiId: s.id,
-      name: s.name,
+      name: s.name ?? '',
       price: _rupees(rate),
       strikePrice: strike != null && strike > rate ? _rupees(strike) : null,
-      duration: _duration(s.validity),
+      duration: _duration(s.validity ?? 0),
       free: rate == 0,
-      hasPromocode: s.hasPromocode,
+      hasPromocode: s.hasPromocode ?? false,
+      isSelected: s.isselected ?? false,
       tint: tint,
       features: [
-        'Send messages & chat with ${s.chatLimit} profiles',
+        'Send messages & chat with ${s.chatLimit ?? 0} profiles',
         if (reqs.length == 1)
           'Send up to ${reqs.first} requests each for Name, Photo, Horoscope and Phone Number'
         else ...[
-          'Send up to ${s.nameRequestLimit} name requests',
-          'Send up to ${s.photoRequestLimit} photo requests',
-          'Send up to ${s.horoscopeRequestLimit} horoscope requests',
-          'Send up to ${s.numberRequestLimit} phone number requests',
+          'Send up to $nameReq name requests',
+          'Send up to $photoReq photo requests',
+          'Send up to $horoscopeReq horoscope requests',
+          'Send up to $numberReq phone number requests',
         ],
-        'Send interests upto ${s.interestLimit} profiles',
-        'View contact number of ${s.contactViewLimit} profiles',
-        'Shortlist upto ${s.shortlist} profiles',
+        'Send interests upto ${s.interestLimit ?? 0} profiles',
+        'View contact number of ${s.contactViewLimit ?? 0} profiles',
+        'Shortlist upto ${s.shortlist ?? 0} profiles',
       ],
     );
   }
@@ -85,6 +86,9 @@ class SubscriptionPackage {
   final List<String> features;
   final bool free;
   final bool hasPromocode;
+
+  /// `is_selected` from the API: this package opens already selected.
+  final bool isSelected;
   final Color tint;
 }
 
@@ -172,9 +176,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final rp = context.read<RegisterProvider>();
     await rp.getSubscriptionPlans();
     if (!mounted) return;
-    final list = rp.getSubscriptionModel?.subscriptions ?? const [];
+    final list = rp.getSubscriptionModel?.subscriptions ?? const <Subscription>[];
     final active = list.where((s) => s.status == 1).toList()
-      ..sort((a, b) => a.level.compareTo(b.level));
+      ..sort((a, b) => (a.level ?? 0).compareTo(b.level ?? 0));
     final rows = active.isEmpty ? list : active;
     setState(() {
       _loading = false;
@@ -193,9 +197,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         .read<HomeProvider>()
         .dashboardModel
         ?.subscription
-        .planName
-        .toString()
-        .trim()
+        ?.planName
+        ?.trim()
         .toLowerCase();
     if (plan == null || plan.isEmpty) return null;
     for (final p in _packages) {
@@ -206,8 +209,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   void _selectDefault() {
     if (_packages.isEmpty) return;
+    // The API's `is_selected` package wins.
+    for (final p in _packages) {
+      if (p.isSelected) {
+        _selected = p.id;
+        return;
+      }
+    }
     final current = _currentId;
-    // Pre-select the first plan that isn't the current one.
+    // Otherwise pre-select the first plan that isn't the current one.
     _selected = _packages
         .firstWhere((p) => p.id != current, orElse: () => _packages.first)
         .id;
@@ -271,8 +281,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
   }
 
-  void _onContinueFree() {
+  Future<void> _onContinueFree() async {
     if (widget.onContinueFree != null) return widget.onContinueFree!();
+    // Staying on the free plan is a choice too: don't ask again next login.
+    if (widget.flow == SubscriptionFlow.afterLogin) {
+      await SharedPreferenceHelper.saveSubscriptionChosen(true);
+      if (!mounted) return;
+    }
     switch (widget.flow) {
       case SubscriptionFlow.browse:
         Navigator.of(context).maybePop();

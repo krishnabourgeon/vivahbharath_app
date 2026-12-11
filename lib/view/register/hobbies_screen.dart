@@ -201,6 +201,7 @@ class _HobbiesScreenState extends State<HobbiesScreen> {
                   hint: 'Tell us more',
                   maxLines: 4,
                   maxLength: 255,
+                  formatters: [lettersOnlyFormatter],
                 ),
               ),
             ],

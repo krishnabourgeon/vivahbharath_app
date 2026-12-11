@@ -61,7 +61,21 @@ class MatchProfile {
     Set<ViewRequestType>? requested,
     this.status = InterestStatus.send,
     this.hidden = false,
+    this.interestLabel,
+    this.interestDisabled = false,
+    this.interestLabelStatus,
   }) : requested = requested ?? {};
+
+  /// Button text sent by the API (`interest_button.label`), e.g.
+  /// "Interest Sent". Only valid while the card is still in
+  /// [interestLabelStatus] — see `interestLabelOf`.
+  final String? interestLabel;
+
+  /// `interest_button.is_disabled`: the button can't be tapped.
+  final bool interestDisabled;
+
+  /// [status] at the time [interestLabel] was read from the API.
+  final InterestStatus? interestLabelStatus;
 
   /// Numeric member id used by the API (`matches/{id}/shortlist`, …).
   final int? apiId;
@@ -116,6 +130,12 @@ class MatchProfile {
     final interestSent = _bool(j['is_interest_sent']) ?? false;
     final connected = _bool(j['already_connected']) ?? false;
     final privacy = ProfilePrivacy.fromJson(j['privacy']);
+    final status = connected
+        ? InterestStatus.accepted
+        : _interest(j['interest_status'], sent: interestSent);
+    final button = j['interest_button'];
+    final buttonMap = button is Map ? button : const {};
+    final interestLabel = _str(buttonMap['label']);
 
     return MatchProfile(
       apiId: apiId,
@@ -153,9 +173,10 @@ class MatchProfile {
           false,
       shortlisted: _bool(j['is_shortlisted']) ?? shortlisted,
       hidden: _bool(j['is_hidden']) ?? false,
-      status: connected
-          ? InterestStatus.accepted
-          : _interest(j['interest_status'], sent: interestSent),
+      status: status,
+      interestLabel: interestLabel,
+      interestDisabled: _bool(buttonMap['is_disabled']) ?? false,
+      interestLabelStatus: interestLabel == null ? null : status,
     );
   }
 

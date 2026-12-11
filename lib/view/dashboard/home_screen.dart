@@ -5,6 +5,7 @@ import 'package:vivahbharath_app/function.dart';
 import 'package:vivahbharath_app/model/dashboard_model.dart';
 import 'package:vivahbharath_app/model/match_profile.dart';
 import 'package:vivahbharath_app/provider/home_provider.dart';
+import 'package:vivahbharath_app/provider/register_provider.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/app_icon.dart';
 import 'package:vivahbharath_app/view/custom/interest_actions.dart';
@@ -44,8 +45,6 @@ void _toast(BuildContext context, String msg) {
   ));
 }
 
-void _push(BuildContext context, Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-
 void _goToTab(BuildContext context, int tab) => DashboardShell.of(context)?.goTo(tab);
 
 TextStyle _t(double size, FontWeight w, Color c, {double? height}) =>
@@ -73,11 +72,23 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     // After the first frame: the provider notifies as soon as a fetch starts.
     CommonFunctions.afterInit(() {
-      if (mounted) context.read<HomeProvider>().getDashboard();
+      if (mounted) _refresh();
     });
   }
 
-  Future<void> _refresh() => context.read<HomeProvider>().getDashboard();
+  /// Dashboard plus the plans API, which carries the active plan's end date
+  /// for the expiry banner.
+  Future<void> _refresh() => Future.wait([
+        context.read<HomeProvider>().getDashboard(),
+        context.read<RegisterProvider>().getSubscriptionPlans(),
+      ]);
+
+  /// Opens the plans page; refreshes on return so the banner goes away once
+  /// a new plan is chosen.
+  Future<void> _openPlans() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
+    if (mounted) _refresh();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +111,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ? _ErrorView(message: hp.dashboardError!, onRetry: _refresh)
           : const Center(child: CircularProgressIndicator(color: AppColors.tealMid));
     } else {
-      final counts = d.activityCounts;
+      final counts = d.activityCounts ?? ActivityCounts();
+      final apiPlan = d.subscription?.planName?.trim() ?? '';
+      final planName = apiPlan.isNotEmpty ? apiPlan : 'Launch offer';
+      final active = context.watch<RegisterProvider>().getSubscriptionModel?.activeSubscription;
+      final now = DateTime.now();
+      final showExpiry = active != null && (active.isExpired(now) || active.isEndingSoon(now));
       body = RefreshIndicator(
         color: AppColors.tealMid,
         onRefresh: _refresh,
@@ -110,27 +126,33 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             _WelcomeCard(data: d),
             const SizedBox(height: 12),
+            if (showExpiry) ...[
+              _PlanExpiryBanner(
+                planName: apiPlan,
+                endsOn: active.endsOn!,
+                daysLeft: active.daysLeft(now)!,
+                onUpgrade: _openPlans,
+              ),
+              const SizedBox(height: 12),
+            ],
             Row(
               children: [
                 Expanded(
                   // Current plan name; opens the membership usage popup.
                   child: _PillButton(
                     icon: 'gift',
-                    label: d.subscription.planName.trim().isNotEmpty ? d.subscription.planName.trim() : 'Launch offer',
-                    onTap: () => showMembershipDialog(
-                      context,
-                      planName: d.subscription.planName.trim().isNotEmpty ? d.subscription.planName.trim() : 'Launch offer',
-                    ),
+                    label: planName,
+                    onTap: () => showMembershipDialog(context, planName: planName),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _PillButton(icon: 'crown', label: 'Upgrade', onTap: () => _push(context, const SubscriptionScreen())),
+                  child: _PillButton(icon: 'crown', label: 'Upgrade', onTap: _openPlans),
                 ),
               ],
             ),
             const SizedBox(height: 20),
-            _Recommendations(data: d.recommendations),
+            _Recommendations(data: d.recommendations ?? Recommendations()),
             const SizedBox(height: 18),
             const _SearchBar(),
             if (d.fromYourSearch.isNotEmpty) ...[
@@ -173,8 +195,8 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             _TopPanel(
               onMenu: () => _scaffoldKey.currentState?.openDrawer(),
-              unreadMessages: d?.messages.unreadCount ?? 0,
-              unreadNotifications: d?.notifications.unreadCount ?? 0,
+              unreadMessages: d?.messages?.unreadCount ?? 0,
+              unreadNotifications: d?.notifications?.unreadCount ?? 0,
             ),
             Expanded(child: body),
           ],
@@ -369,10 +391,14 @@ class _WelcomeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = data.profile;
-    final premium = p.isPremium || data.subscription.isPremium;
-    final greeting = data.greeting.isEmpty ? 'Welcome,' : (data.greeting.endsWith(',') ? data.greeting : '${data.greeting},');
-    final initial = p.initial.isNotEmpty ? p.initial : (p.name.isNotEmpty ? p.name[0].toUpperCase() : '?');
+    final p = data.profile ?? Profile();
+    final name = p.name ?? '';
+    final profileId = p.profileId ?? '';
+    final premium = (p.isPremium ?? false) || (data.subscription?.isPremium ?? false);
+    final apiGreeting = data.greeting ?? '';
+    final greeting = apiGreeting.isEmpty ? 'Welcome,' : (apiGreeting.endsWith(',') ? apiGreeting : '$apiGreeting,');
+    final apiInitial = p.initial ?? '';
+    final initial = apiInitial.isNotEmpty ? apiInitial : (name.isNotEmpty ? name[0].toUpperCase() : '?');
     final narrow = _isNarrow(context);
     final avatar = narrow ? 76.0 : 92.0;
     return Container(
@@ -453,14 +479,14 @@ class _WelcomeCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(greeting, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(14, FontWeight.w500, AppColors.goldBorder)),
-                      Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(22, FontWeight.w700, Colors.white)),
+                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(22, FontWeight.w700, Colors.white)),
                       const SizedBox(height: 4),
                       Row(
                         children: [
                           const AppIcon('profile_id', size: 16, color: AppColors.goldBorder),
                           const SizedBox(width: 6),
                           Flexible(
-                            child: Text(p.profileId, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(13, FontWeight.w500, AppColors.goldBorder)),
+                            child: Text(profileId, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(13, FontWeight.w500, AppColors.goldBorder)),
                           ),
                         ],
                       ),
@@ -471,7 +497,7 @@ class _WelcomeCard extends StatelessWidget {
                 // Pushed down so it sits below the crown badge.
                 Padding(
                   padding: const EdgeInsets.only(top: 30),
-                  child: _ProfileRing(percent: data.profileCompletion.percentage / 100, size: narrow ? 70 : 78),
+                  child: _ProfileRing(percent: (data.profileCompletion?.percentage ?? 0) / 100, size: narrow ? 70 : 78),
                 ),
               ],
             ),
@@ -675,17 +701,21 @@ class _ProfileCard extends StatelessWidget {
   final bool premium;
 
   Future<void> _toggleShortlist(BuildContext context) async {
-    final now = await context.read<HomeProvider>().toggleHomeShortlist(profile);
+    final home = context.read<HomeProvider>();
+    final now = await home.toggleHomeShortlist(profile);
     if (!context.mounted) return;
     _toast(
       context,
-      now == null ? 'Could not update your shortlist. Please try again' : (now ? 'Added to your shortlist' : 'Removed from your shortlist'),
+      now == null
+          ? home.homeShortlistError ?? 'Could not update your shortlist. Please try again'
+          : (now ? 'Added to your shortlist' : 'Removed from your shortlist'),
     );
   }
 
   Future<void> _sendInterest(BuildContext context) async {
     final status = interestStatusOf(profile);
     if (status == InterestStatus.awaiting || status == InterestStatus.accepted) return;
+    if (interestDisabledOf(profile)) return;
     final home = context.read<HomeProvider>();
     final error = await sendInterestApi(profile.apiId);
     if (error == null) home.markHomeInterestSent(profile);
@@ -799,7 +829,9 @@ class _ProfileCard extends StatelessWidget {
                 InterestStatus.resend => ('send', 'Resend Interest'),
                 InterestStatus.accepted => ('interest_accepted', 'Connected'),
               };
-              return _PillButton(icon: interestIcon, label: interestLabel, fontSize: 15, minHeight: 44, onTap: () => _sendInterest(context));
+              // Prefer the label the API sends in `interest_button`.
+              final label = interestLabelOf(p) ?? interestLabel;
+              return _PillButton(icon: interestIcon, label: label, fontSize: 15, minHeight: 44, onTap: () => _sendInterest(context));
             },
           ),
         ],
@@ -841,7 +873,7 @@ class _Recommendations extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 4, right: 12),
             child: _SectionHeader(
-              title: data.title,
+              title: data.title ?? 'Recommended for you',
               subtitle: data.subtitle,
               onSeeAll: () => _goToTab(context, DashboardTab.matches),
             ),
@@ -849,8 +881,8 @@ class _Recommendations extends StatelessWidget {
           const SizedBox(height: 12),
           if (data.profiles.isEmpty)
             _EmptyNote(
-              data.hasPartnerPreferences
-                  ? 'No recommendations right now. Check back soon.'
+              (data.hasPartnerPreferences ?? false)
+                  ?'No recommendations right now. Check back soon.'
                   : 'Set your partner preferences to get recommendations.',
             )
           else
@@ -990,7 +1022,7 @@ enum _ActivityKind {
   interestSent,
   requestSent;
 
-  int count(ActivityCounts c) => switch (this) {
+  int count(ActivityCounts c) => (switch (this) {
         whoViewedMe => c.whoViewedMe,
         shortlistedMe => c.shortlistedMe,
         interestAccepted => c.myInterestAccepted,
@@ -999,7 +1031,7 @@ enum _ActivityKind {
         shortlistedByMe => c.shortlistedByMe,
         interestSent => c.interestSent,
         requestSent => c.requestSent,
-      };
+      }) ?? 0;
 
   Widget page() => switch (this) {
         whoViewedMe => const MatchesScreen(initialTab: MatchTab.viewedYou),
@@ -1169,6 +1201,100 @@ class _Highlighted extends StatelessWidget {
           const SizedBox(height: 12),
           _HScroll(children: [for (final p in profiles) _ProfileCard(profile: p, premium: true)]),
         ],
+      ),
+    );
+  }
+}
+
+/// Home banner shown from 7 days before the plan's end date, and after it
+/// has passed. Tapping it opens the plans page.
+class _PlanExpiryBanner extends StatelessWidget {
+  const _PlanExpiryBanner({
+    required this.planName,
+    required this.endsOn,
+    required this.daysLeft,
+    required this.onUpgrade,
+  });
+
+  final String planName;
+  final DateTime endsOn;
+  final int daysLeft;
+  final VoidCallback onUpgrade;
+
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  String get _date => '${endsOn.day} ${_months[endsOn.month - 1]} ${endsOn.year}';
+
+  @override
+  Widget build(BuildContext context) {
+    final expired = daysLeft < 0;
+    final accent = expired ? AppColors.coral : AppColors.goldDark;
+    final plan = planName.isEmpty ? 'Your plan' : 'Your $planName plan';
+
+    final String title;
+    if (expired) {
+      title = '$plan expired on $_date';
+    } else if (daysLeft == 0) {
+      title = '$plan ends today';
+    } else if (daysLeft == 1) {
+      title = '$plan ends tomorrow';
+    } else {
+      title = '$plan ends in $daysLeft days';
+    }
+    final subtitle = expired
+        ? 'Upgrade to keep chatting and sending requests.'
+        : 'Renew before $_date to keep your benefits.';
+
+    return Material(
+      color: expired ? const Color(0xFFFDECE8) : AppColors.cream,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: expired ? const Color(0xFFF6D9D2) : AppColors.goldBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onUpgrade,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: accent.withValues(alpha: 0.12)),
+                child: Icon(
+                  expired ? Icons.error_outline_rounded : Icons.schedule_rounded,
+                  color: accent,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title, style: _t(14, FontWeight.w700, AppColors.navyDark)),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: _t(12, FontWeight.w400, AppColors.textMuted, height: 1.35)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton(
+                onPressed: onUpgrade,
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  minimumSize: const Size(0, 36),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(expired ? 'Upgrade now' : 'Renew', style: _t(12.5, FontWeight.w700, Colors.white)),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

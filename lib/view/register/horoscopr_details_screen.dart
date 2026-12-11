@@ -23,6 +23,8 @@ class _HoroscopeDetailsScreenState extends State<HoroscopeDetailsScreen> {
 
   late final _locationCtrl = TextEditingController(text: d.birthLocation);
   late final _doshaTypeCtrl = TextEditingController(text: d.doshaType);
+  late final _dobCtrl = TextEditingController(text: _formatDate(d.dob));
+
 
   bool _busy = false;
   List<Opt> _stars = [];
@@ -89,15 +91,37 @@ class _HoroscopeDetailsScreenState extends State<HoroscopeDetailsScreen> {
         _ => 2,
       };
 
-  Future<void> _pickDate() async {
+  // Future<void> _pickDate() async {
+  //   final now = DateTime.now();
+  //   final picked = await showDatePicker(
+  //     context: context,
+  //     initialDate: d.horoscopeDob ?? DateTime(now.year - 25),
+  //     firstDate: DateTime(1940),
+  //     lastDate: now,
+  //   );
+  //   if (picked != null) setState(() => d.horoscopeDob = picked);
+  // }
+
+  static String _formatDate(DateTime? date) {
+    if (date == null) return '';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(date.day)}-${two(date.month)}-${date.year}';
+  }
+
+  Future<void> _pickDob() async {
     final now = DateTime.now();
+    final latest = DateTime(now.year - 18, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: d.horoscopeDob ?? DateTime(now.year - 25),
-      firstDate: DateTime(1940),
-      lastDate: now,
+      initialDate: d.dob ?? latest,
+      firstDate: DateTime(now.year - 80),
+      lastDate: latest,
     );
-    if (picked != null) setState(() => d.horoscopeDob = picked);
+    if (picked == null) return;
+    setState(() {
+      d.dob = picked;
+      _dobCtrl.text = _formatDate(picked);
+    });
   }
 
   Future<void> _pickTime() async {
@@ -181,7 +205,7 @@ class _HoroscopeDetailsScreenState extends State<HoroscopeDetailsScreen> {
                   text: _fmtDate(d.horoscopeDob),
                   hint: 'DD-MM-YYYY',
                   icon: Icons.calendar_today_outlined,
-                  onTap: _pickDate,
+                  onTap: _pickDob,
                 ),
                 right: DropdownField(
                   label: 'Birth star',
@@ -205,6 +229,7 @@ class _HoroscopeDetailsScreenState extends State<HoroscopeDetailsScreen> {
                   child: AppTextInput(
                     controller: _locationCtrl,
                     hint: 'Enter the location',
+                    formatters: [lettersOnlyFormatter],
                   ),
                 ),
               ),
@@ -259,11 +284,11 @@ class _HoroscopeDetailsScreenState extends State<HoroscopeDetailsScreen> {
                   onTap: (o) => setState(() => d.horoscopeMatch = o),
                 ),
               ),
-              YesNoToggle(
-                question: 'Show horoscope details on my profile?',
-                value: d.showHoroscope,
-                onChanged: (v) => setState(() => d.showHoroscope = v),
-              ),
+              // YesNoToggle(
+              //   question: 'Show horoscope details on my profile?',
+              //   value: d.showHoroscope,
+              //   onChanged: (v) => setState(() => d.showHoroscope = v),
+              // ),
             ],
           ),
         ],

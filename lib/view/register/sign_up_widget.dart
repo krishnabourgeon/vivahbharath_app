@@ -4,6 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/responsive.dart';
 
+/// Allows only letters, spaces and line breaks (no numbers or special characters).
+final TextInputFormatter lettersOnlyFormatter =
+    FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z \n]'));
+
 const kSignUpSteps = 8;
 
 TextStyle dmText(
@@ -489,7 +493,7 @@ class AppTextInput extends StatelessWidget {
   const AppTextInput({
     super.key,
     required this.controller,
-     this.hint,
+    this.hint,
     this.keyboardType,
     this.obscure = false,
     this.suffix,
@@ -698,11 +702,16 @@ class ChoiceChips extends StatelessWidget {
     required this.options,
     required this.isSelected,
     required this.onTap,
+    this.enabled = true,
   });
 
   final List<String> options;
   final bool Function(String) isSelected;
   final ValueChanged<String> onTap;
+
+  /// When false, chips are shown but can't be tapped; unselected ones are
+  /// dimmed so the current choice reads as fixed.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -711,34 +720,37 @@ class ChoiceChips extends StatelessWidget {
     children: options.map((o) {
       final sel = isSelected(o);
       return GestureDetector(
-        onTap: () => onTap(o),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-            gradient: sel ? kTealGradient : null,
-            color: sel ? null : Colors.white,
-            border: Border.all(
-              color: sel ? Colors.transparent : AppColors.fieldBorder,
-              width: 1.5,
+        onTap: enabled ? () => onTap(o) : null,
+        child: Opacity(
+          opacity: enabled || sel ? 1 : 0.45,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(30),
+              gradient: sel ? kTealGradient : null,
+              color: sel ? null : Colors.white,
+              border: Border.all(
+                color: sel ? Colors.transparent : AppColors.fieldBorder,
+                width: 1.5,
+              ),
+              boxShadow: sel
+                  ? [
+                      BoxShadow(
+                        color: AppColors.tealC.withOpacity(0.25),
+                        blurRadius: 12,
+                        offset: const Offset(0, 5),
+                      ),
+                    ]
+                  : null,
             ),
-            boxShadow: sel
-                ? [
-                    BoxShadow(
-                      color: AppColors.tealC.withOpacity(0.25),
-                      blurRadius: 12,
-                      offset: const Offset(0, 5),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Text(
-            o,
-            style: dmText(
-              16,
-              w: sel ? FontWeight.w700 : FontWeight.w500,
-              c: sel ? Colors.white : AppColors.headline,
+            child: Text(
+              o,
+              style: dmText(
+                16,
+                w: sel ? FontWeight.w700 : FontWeight.w500,
+                c: sel ? Colors.white : AppColors.headline,
+              ),
             ),
           ),
         ),

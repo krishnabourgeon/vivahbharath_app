@@ -91,19 +91,19 @@ class BusyOverlay extends StatelessWidget {
       );
 }
 
-/// Called when the user finishes (or leaves early with "Submit now").
-/// New members pick a package next; after that the "profile under review"
-/// screen is shown.
+/// Called when the user finishes the last sign-up step (Submit or Skip on
+/// Horoscope details). The new profile still needs admin approval, so the
+/// "profile under review" screen is shown next; it then sends the member to
+/// Welcome, and they log in once approved. The subscription screen comes
+/// after that first approved login (see [routeAfterSignIn]).
 Future<void> finishRegistration(BuildContext context) async {
   await SharedPreferenceHelper.saveRegistrationComplete();
+  await SharedPreferenceHelper.saveApproved(false);
   if (!context.mounted) return;
   showMsg('Registration completed');
   // Clear the sign-up steps so Back can't return into the form.
   Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-    MaterialPageRoute(
-      builder: (_) =>
-          const SubscriptionScreen(flow: SubscriptionFlow.afterSignUp),
-    ),
+    MaterialPageRoute(builder: (_) => const ProfileUnderReviewScreen()),
     (r) => false,
   );
 }
@@ -115,17 +115,19 @@ Future<void> finishRegistration(BuildContext context) async {
 /// dashboard can't be reached we don't block the member — they go on to
 /// the dashboard and can pick a plan from the drawer later.
 Future<bool> resolveSubscriptionChosen({bool? fromApi}) async {
+  // Already picked on this device (remembered per member, across logouts):
+  // never show the subscription screen again.
+  if (await SharedPreferenceHelper.isSubscriptionChosen()) return true;
   if (fromApi != null) {
     await SharedPreferenceHelper.saveSubscriptionChosen(fromApi);
     return fromApi;
   }
-  if (await SharedPreferenceHelper.isSubscriptionChosen()) return true;
   try {
     final res = await ServiceConfig().getDashboard();
     if (!res.isValue) return true;
     final sub = (res.asValue!.value as DashboardModel).subscription;
-    final plan = sub.planName.toString().trim();
-    final chosen = (sub.isPremium) || plan.isNotEmpty;
+    final plan = sub?.planName?.trim() ?? '';
+    final chosen = (sub?.isPremium ?? false) || plan.isNotEmpty;
     await SharedPreferenceHelper.saveSubscriptionChosen(chosen);
     return chosen;
   } catch (e) {
@@ -144,8 +146,10 @@ Future<void> routeAfterSignIn(
   required bool registrationCompleted,
   bool? isApproved,
   bool? subscriptionChosen,
+  int? userId,
 }) async {
   Widget next;
+  await SharedPreferenceHelper.saveUserId(userId);
   if (isApproved != null) {
     await SharedPreferenceHelper.saveApproved(isApproved);
   }

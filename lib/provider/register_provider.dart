@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:vivahbharath_app/services/register_helpers.dart';
 import 'package:vivahbharath_app/function.dart';
 import 'package:vivahbharath_app/model/basic_info_model.dart';
 import 'package:vivahbharath_app/model/blood_group.dart';
@@ -483,6 +484,84 @@ class RegisterProvider extends ProviderHelperClass with ChangeNotifier {
       }
     }
   }
+
+  /* ─────────── Cached option lists (community & location) ─────────── */
+  //
+  // These return the list directly instead of writing to a shared model
+  // field, so several can run at the same time. Results are cached per
+  // endpoint for the app session, and a request already in flight is shared,
+  // so the same list (e.g. India's states) is fetched only once. They skip
+  // the google.com lookup done by the getXxx() methods: a failed request
+  // simply returns an empty list and is not cached, so it is retried later.
+
+  final Map<String, Future<List<Opt>>> _optCache = {};
+
+  Future<List<Opt>> _cachedOpts(
+    String key,
+    Future<dynamic> Function() request, // a service_config Result
+    List<Opt> Function(dynamic model) toOpts,
+  ) {
+    return _optCache.putIfAbsent(key, () async {
+      try {
+        final res = await request();
+        if (res.isValue) return toOpts(res.asValue!.value);
+      } catch (e) {
+        debugPrint('exception loading $key: $e');
+      }
+      _optCache.remove(key); // don't keep failures
+      return <Opt>[];
+    });
+  }
+
+  Future<List<Opt>> religionOpts() => _cachedOpts(
+    'religions',
+    serviceConfig.getReligion,
+    (m) => (m as ReligionsModel).religions
+        .map((e) => Opt(e.id, e.name))
+        .toList(),
+  );
+
+  Future<List<Opt>> gotraOpts() => _cachedOpts(
+    'gotras',
+    serviceConfig.getGotra,
+    (m) => (m as GotrasModel).gotras.map((e) => Opt(e.id, e.name)).toList(),
+  );
+
+  Future<List<Opt>> countryOpts() => _cachedOpts(
+    'countries',
+    serviceConfig.getCountries,
+    (m) => (m as CountriesModel).countries
+        .map((e) => Opt(e.id, e.name))
+        .toList(),
+  );
+
+  Future<List<Opt>> casteOpts(int religionId) => _cachedOpts(
+    'castes/$religionId',
+    () => serviceConfig.getCast(religionId),
+    (m) => (m as CastModel).castes.map((e) => Opt(e.id, e.name)).toList(),
+  );
+
+  Future<List<Opt>> subCasteOpts(int casteId) => _cachedOpts(
+    'sub-castes/$casteId',
+    () => serviceConfig.getSubCast(casteId),
+    (m) => (m as SubcastesModel).subCastes
+        .map((e) => Opt(e.id, e.name))
+        .toList(),
+  );
+
+  Future<List<Opt>> stateOpts(int countryId) => _cachedOpts(
+    'states/$countryId',
+    () => serviceConfig.getStates(countryId),
+    (m) => (m as StatesModel).states.map((e) => Opt(e.id, e.name)).toList(),
+  );
+
+  Future<List<Opt>> districtOpts(int stateId) => _cachedOpts(
+    'districts/$stateId',
+    () => serviceConfig.getDistricts(stateId),
+    (m) => (m as DistrictModel).districts
+        .map((e) => Opt(e.id, e.name))
+        .toList(),
+  );
 
   Future<bool> communityAndLocation({
     required int nativeCountryId,

@@ -65,8 +65,8 @@ class FaceValidator {
         return FaceCheckResult.notFrontal;
       }
       return FaceCheckResult.ok;
-    } catch (e) {
-      debugPrint('face check failed: $e');
+    } catch (e, st) {
+      debugPrint('face check failed: $e\n$st');
       return FaceCheckResult.error;
     }
   }

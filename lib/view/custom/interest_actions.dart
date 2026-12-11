@@ -6,6 +6,7 @@ import 'package:vivahbharath_app/model/inbox_interest_model.dart';
 import 'package:vivahbharath_app/model/match_profile.dart';
 import 'package:vivahbharath_app/model/send_interest_model.dart';
 import 'package:vivahbharath_app/model/withdraw_model.dart';
+import 'package:vivahbharath_app/services/api_message.dart';
 import 'package:vivahbharath_app/services/service_config.dart';
 
 // Interest actions, called straight on the existing [ServiceConfig] methods
@@ -40,6 +41,20 @@ final SentInterests sentInterests = SentInterests();
 /// [p]'s interest status with this session's sends / withdraws applied.
 InterestStatus interestStatusOf(MatchProfile p) =>
     applySentState(p.status, sentInterests.stateOf(p.apiId));
+
+/// The API's `interest_button` label for [p], or null when there is none or
+/// the interest changed since the list loaded (sent / withdrawn here), in
+/// which case the screen shows its own label for [interestStatusOf].
+String? interestLabelOf(MatchProfile p) {
+  final label = p.interestLabel;
+  if (label == null || p.interestLabelStatus != interestStatusOf(p)) return null;
+  return label;
+}
+
+/// True when the API marked [p]'s interest button as disabled and nothing
+/// changed since the list loaded.
+bool interestDisabledOf(MatchProfile p) =>
+    p.interestDisabled && interestLabelOf(p) != null;
 
 /// Applies a [SentInterests.stateOf] value to an API [status].
 InterestStatus applySentState(InterestStatus status, bool? sent) {
@@ -126,6 +141,7 @@ Future<String?> _call(Future<Result> Function() request, String fallback) async 
     return message.isEmpty ? fallback : message;
   } catch (e) {
     debugPrint('interest action failed: $e');
-    return fallback;
+    // A 4xx / 5xx body carries the backend's reason.
+    return apiMessageOf(e) ?? fallback;
   }
 }

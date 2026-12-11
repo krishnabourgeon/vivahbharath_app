@@ -12,6 +12,7 @@ import 'package:vivahbharath_app/model/view_request.dart';
 import 'package:vivahbharath_app/model/withdraw_request_model.dart';
 import 'package:vivahbharath_app/provider/home_provider.dart';
 import 'package:vivahbharath_app/provider/inbox_provider.dart';
+import 'package:vivahbharath_app/services/api_message.dart';
 import 'package:vivahbharath_app/services/service_config.dart';
 import 'package:vivahbharath_app/view/drawer/common_activity.dart'
     show ActivityPerson;
@@ -139,7 +140,8 @@ Future<String?> _call(Future<Result> Function() request, String fallback) async 
     // The response models are strict, so an error body without `data`
     // throws while parsing; show the fallback message then.
     debugPrint('request action failed: $e');
-    return fallback;
+    // A 4xx / 5xx body carries the backend's reason.
+    return apiMessageOf(e) ?? fallback;
   }
 }
 

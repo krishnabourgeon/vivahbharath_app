@@ -682,6 +682,7 @@ class _SignInVerifyCodeScreenState extends State<SignInVerifyCodeScreen> {
       registrationCompleted: data?.registrationCompleted ?? false,
       isApproved: data?.isApproved,
       subscriptionChosen: data?.subscriptionChosen,
+      userId: data?.user.id,
     );
   }
 

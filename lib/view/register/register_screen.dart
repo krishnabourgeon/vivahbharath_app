@@ -8,9 +8,23 @@ import 'package:vivahbharath_app/services/validation_helper.dart';
 import 'package:vivahbharath_app/view/custom/app_colors.dart';
 import 'package:vivahbharath_app/view/custom/responsive.dart';
 import 'package:vivahbharath_app/view/register/sign_upverify_otp_screen.dart';
+import 'package:vivahbharath_app/view/register/sign_up_widget.dart'
+    show lettersOnlyFormatter;
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({
+    super.key,
+    this.initialName,
+    this.initialPhone,
+    this.initialProfileFor,
+    this.initialMotherTongue,
+  });
+
+  /// Pre-filled values, e.g. when coming back from the OTP screen via "Change".
+  final String? initialName;
+  final String? initialPhone;
+  final String? initialProfileFor;
+  final String? initialMotherTongue;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -30,6 +44,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void initState() {
     super.initState();
+    _nameCtrl.text = widget.initialName ?? '';
+    _phoneCtrl.text = widget.initialPhone ?? '';
+    _profileFor = widget.initialProfileFor ?? _profileFor;
+    _motherTongue = widget.initialMotherTongue ?? _motherTongue;
     CommonFunctions.afterInit(_loadOptions);
   }
 
@@ -97,7 +115,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       context,
       MaterialPageRoute(
         builder: (context) =>
-            SignUpVerifyCodeScreen(mobile: phone, maskedPhone: masked),
+            SignUpVerifyCodeScreen(
+              mobile: phone,
+              maskedPhone: masked,
+              name: name,
+              profileFor: _profileFor,
+              motherTongue: _motherTongue,
+            ),
       ),
       (route) => false,
     );
@@ -151,6 +175,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _nameCtrl,
                         hint: 'Full name',
                         textCapitalization: TextCapitalization.words,
+                        lettersOnly: true,
                       ),
                       const SizedBox(height: 20),
                       const _Label('Create Profile For'),
@@ -443,10 +468,12 @@ class _Field extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
   final TextCapitalization textCapitalization;
+  final bool lettersOnly;
   const _Field({
     required this.controller,
     required this.hint,
     this.textCapitalization = TextCapitalization.none,
+    this.lettersOnly = false,
   });
 
   @override
@@ -458,6 +485,7 @@ class _Field extends StatelessWidget {
     child: TextField(
       controller: controller,
       textCapitalization: textCapitalization,
+      inputFormatters: lettersOnly ? [lettersOnlyFormatter] : null,
       style: GoogleFonts.dmSans(fontSize: 17, color: AppColors.headline),
       decoration: InputDecoration(
         border: InputBorder.none,

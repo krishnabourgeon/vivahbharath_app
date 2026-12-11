@@ -259,7 +259,8 @@ class _MatchesScreenState extends State<MatchesScreen> {
     final now = await _mp.toggleShortlist(p);
     if (!mounted) return;
     if (now == null) {
-      _toast('Could not update your shortlist. Please try again');
+      _toast(_mp.shortlistError ??
+          'Could not update your shortlist. Please try again');
     } else {
       _toast(now ? 'Added to your shortlist' : 'Removed from your shortlist');
     }

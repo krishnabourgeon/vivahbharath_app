@@ -49,6 +49,24 @@ class SharedPreferenceHelper {
     await prefs.remove("token");
     await prefs.remove("subscription_chosen");
     await prefs.remove("is_approved");
+    await prefs.remove("user_id");
+    // "subscription_chosen_users" is kept on purpose: a member who already
+    // picked a plan must not see the subscription screen at the next login.
+  }
+
+  // Id of the signed-in member (from the sign-in response).
+  static Future<void> saveUserId(int? id) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (id == null) {
+      await prefs.remove("user_id");
+    } else {
+      await prefs.setInt("user_id", id);
+    }
+  }
+
+  static Future<int?> getUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt("user_id");
   }
 
   // Whether admin has approved the profile (from the sign-in response).
@@ -66,14 +84,28 @@ class SharedPreferenceHelper {
 
   // Remembers that the signed-in member has picked a package, so the next
   // launch / login goes straight to the dashboard.
+  // Also records the member's id in "subscription_chosen_users", which
+  // survives logout, so the choice is remembered on later logins.
   static Future<void> saveSubscriptionChosen(bool chosen) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool("subscription_chosen", chosen);
+    final id = prefs.getInt("user_id");
+    if (chosen && id != null) {
+      final users = prefs.getStringList("subscription_chosen_users") ?? [];
+      if (!users.contains('$id')) {
+        await prefs.setStringList(
+            "subscription_chosen_users", [...users, '$id']);
+      }
+    }
   }
 
   static Future<bool> isSubscriptionChosen() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool("subscription_chosen") ?? false;
+    if (prefs.getBool("subscription_chosen") ?? false) return true;
+    final id = prefs.getInt("user_id");
+    if (id == null) return false;
+    final users = prefs.getStringList("subscription_chosen_users") ?? const [];
+    return users.contains('$id');
   }
 
   // Marks that this device has finished the onboarding wizard at least once.
